@@ -49,7 +49,7 @@ function mountBg(panel,cfg){
     var still=window.matchMedia('(prefers-reduced-motion:reduce)').matches;
     if(!saver&&!still){el.src=path}
   }else{
-    el=document.createElement('img');el.alt='';el.src=path;
+    el=document.createElement('img');el.alt='';el.decoding='async';if(panel.dataset.bg!=='home'&&panel.dataset.bg!=='loading')el.loading='lazy';el.src=path;
   }
   el.className='bgmedia';
   el.addEventListener('error',function(){el.remove()});
