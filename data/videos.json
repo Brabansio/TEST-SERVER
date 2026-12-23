@@ -1,0 +1,9 @@
+{
+  "note": "Sample entries. Stage 3 replaces this file automatically from your YouTube channel.",
+  "videos": [
+    { "title": "[Latest video title]", "game": "PUBG", "tags": ["chickendinner", "squad"], "url": "https://www.youtube.com/@Brilliant_Gaming", "isNew": true },
+    { "title": "[Video title]", "game": "Arena Breakout", "tags": ["extraction", "solo"], "url": "https://www.youtube.com/@Brilliant_Gaming" },
+    { "title": "[Video title]", "game": "Call of Duty", "tags": ["warzone", "clutch"], "url": "https://www.youtube.com/@Brilliant_Gaming" },
+    { "title": "[Video title]", "game": "Game of Thrones", "tags": ["story", "gameplay"], "url": "https://www.youtube.com/@Brilliant_Gaming" }
+  ]
+}

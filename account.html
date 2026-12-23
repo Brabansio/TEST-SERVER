@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>My account | Brilliant Gaming</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=Squada+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('bg-theme');if(t)document.documentElement.style.setProperty('--red',t)}catch(e){}</script>
+</head>
+<body>
+<header class="top"><div class="wrap">
+<a href="index.html" class="logo disp">Brilliant <span>Gaming</span></a>
+<nav aria-label="Main"><a href="index.html#feed">Live feed</a><a href="index.html#community">Community</a><a href="index.html#rewards">Rewards</a><a href="index.html#store">Store</a></nav>
+<div class="tools"><button class="btn" id="authBtn" type="button">Sign in with Google</button></div>
+</div></header>
+<main class="pagebody panel" id="pg" data-bg="account"><div class="wrap">
+<div id="gate" class="glass card" style="max-width:520px"><div class="disp" style="font-size:40px;line-height:1">Members only</div><div id="gatemsg" class="empty">Sign in with Google to see this page.</div><div class="note">You must be 18 or older.</div></div>
+<div id="acct" hidden>
+<div class="eyebrow">Your account</div><h2 class="disp" style="margin:0 0 16px">My account</h2>
+<div class="acols">
+ <div style="display:flex;flex-direction:column;gap:20px">
+  <div class="glass card">
+   <div class="row2"><span id="bigav" class="av"></span>
+    <div style="display:flex;flex-direction:column;gap:8px"><label class="btn btn-ghost" for="file" style="cursor:pointer">Upload picture</label><input type="file" id="file" accept="image/*" hidden><div class="note">Pictures are cropped square and shrunk.</div></div></div>
+   <div class="field"><label>Or choose an avatar</label><div class="avgrid" id="avgrid"></div></div>
+   <div class="field"><label for="name">Display name</label><input type="text" id="name" maxlength="24" autocomplete="off"></div>
+   <div class="field"><label>Signed in with Google</label><div class="ro" id="mail"></div><div class="note">Your email stays with Google sign-in. It is not copied to the site's database.</div></div>
+   <div class="row2"><button class="btn" id="save" type="button">Save changes</button><a class="btn btn-ghost" id="viewp" href="profile.html">View my profile</a></div>
+  </div>
+  <div class="glass card"><div class="eyebrow">Privacy</div>
+   <div>Chats are deleted after 30 days. No phone number is stored. This site is for ages 18 and over.</div>
+   <button class="btn btn-dim" id="delask" type="button" style="align-self:flex-start">Delete my account</button>
+   <div id="delbox" hidden style="display:flex;flex-direction:column;gap:10px"><div>This removes your profile for good. Type <b>DELETE</b> to confirm.</div>
+    <div class="field"><input type="text" id="deltxt" aria-label="Type DELETE" autocomplete="off"></div>
+    <div class="row2"><button class="btn btn-ghost" id="delno" type="button">Cancel</button><button class="btn" id="delyes" type="button" disabled>Delete for good</button></div></div>
+  </div>
+ </div>
+ <div style="display:flex;flex-direction:column;gap:20px">
+  <div class="widget card"><div class="eyebrow" style="color:#000">Your points</div><span class="disp" style="font-size:80px;line-height:1.05">0</span><div class="note" style="color:#000">Points, rewards and the store open in Stage 5.</div></div>
+  <div class="glass card"><div class="eyebrow">Points history</div><div class="empty">Nothing yet.</div><div class="eyebrow" style="margin-top:8px">My items</div><div class="empty">Stickers, emoji packs and wallpapers you buy will appear here. They stay on this account only.</div></div>
+ </div>
+</div></div>
+</div></main>
+<script src="app-lite.js"></script>
+<script type="module" src="account.js"></script>
+</body></html>

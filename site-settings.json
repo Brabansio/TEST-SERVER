@@ -1,0 +1,19 @@
+{
+  "siteName": "Brilliant Gaming",
+  "tagline": "Watch new uploads, squad up, earn points and spend them on stickers and wallpapers.",
+  "gamesLine": "PUBG / Arena Breakout / Game of Thrones / Call of Duty",
+  "defaultTheme": "#e11d2e",
+  "links": {
+    "youtube": "https://www.youtube.com/@Brilliant_Gaming",
+    "telegram": "",
+    "discord": ""
+  },
+  "backgrounds": {
+    "home":      { "file": "bg-home.jpg",      "mobile": "bg-home-mobile.jpg",      "darkness": 55 },
+    "feed":      { "file": "bg-feed.jpg",      "mobile": "bg-feed-mobile.jpg",      "darkness": 55 },
+    "community": { "file": "bg-community.jpg", "mobile": "bg-community-mobile.jpg", "darkness": 60 },
+    "rewards":   { "file": "bg-rewards.jpg",   "mobile": "bg-rewards-mobile.jpg",   "darkness": 55 },
+    "store":     { "file": "bg-store.jpg",     "mobile": "bg-store-mobile.jpg",     "darkness": 55 },
+    "loading":   { "file": "bg-loading.jpg",   "mobile": "",                        "darkness": 60 }
+  }
+}

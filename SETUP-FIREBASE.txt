@@ -1,0 +1,19 @@
+TURN ON GOOGLE SIGN-IN (free, no card needed, about 15 minutes)
+Do this AFTER the site is live on GitHub Pages. Sign-in will not work from files opened on your PC.
+
+1. Go to console.firebase.google.com and sign in with your Gmail.
+2. Click "Create a project". Name it brilliant-gaming. Turn Google Analytics OFF. Click Create.
+3. Left menu: Build > Authentication > Get started > Sign-in method > Google > Enable.
+   Pick your Gmail as the support email. Save.
+4. Left menu: Build > Firestore Database > Create database.
+   Location: asia-south1 (Mumbai). Choose "Start in production mode". Create.
+5. In Firestore open the Rules tab. Delete everything, paste the whole text of firestore.rules, click Publish.
+6. Authentication > Settings > Authorized domains > Add domain:
+   YOUR-USERNAME.github.io   (just the domain, no https:// and no /brilliant-gaming)
+7. Project settings (gear icon) > General > "Your apps" > click the </> web icon. Nickname: website. Register app.
+   Copy the four values apiKey, authDomain, projectId, appId.
+8. Open firebase-config.js in Notepad and paste them between the quotes. Save.
+9. Upload firebase-config.js to GitHub (Add file > Upload files, same name replaces the old one).
+10. Wait 1 to 2 minutes, open your site, click "Sign in with Google".
+
+Keep the Spark (free) plan. Do not add a card. Never share your Google password with anyone.

@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Brilliant Gaming</title>
+<meta name="description" content="Brilliant Gaming community: new uploads, squad chat, rewards and a points store. 18+.">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fira+Sans:wght@400;500;600&family=Squada+One&display=swap">
+<link rel="stylesheet" href="style.css">
+<script>try{var t=localStorage.getItem('bg-theme');if(t)document.documentElement.style.setProperty('--red',t)}catch(e){}</script>
+</head>
+<body>
+
+<div id="loader" class="panel" data-bg="loading">
+  <h1 class="disp" data-text="siteName"></h1>
+  <div class="lbar"><i></i></div>
+</div>
+
+<header class="top">
+  <div class="wrap">
+    <a href="#home" class="logo disp">Brilliant <span>Gaming</span></a>
+    <nav aria-label="Main">
+      <a href="#feed">Live feed</a><a href="#community">Community</a><a href="#rewards">Rewards</a><a href="#store">Store</a>
+    </nav>
+    <div class="tools">
+      <button class="themebtn" id="themeBtn" aria-label="Choose color theme" aria-expanded="false"><i></i></button>
+      <div class="themepop glass" id="themePop" hidden>
+        <div class="eyebrow">Color theme</div>
+        <div class="swatches" id="swatches"></div>
+        <div class="tname" id="tname"></div>
+      </div>
+      <button class="btn" id="authBtn" type="button">Sign in with Google</button>
+    </div>
+  </div>
+</header>
+
+<main>
+<section id="home" class="panel hero" data-bg="home">
+  <div class="wrap">
+    <div class="eyebrow" data-text="gamesLine"></div>
+    <h1 class="disp" data-text="siteName2"></h1>
+    <p class="sub" data-text="tagline"></p>
+    <div class="ctas">
+      <a class="btn pulse" data-link="youtube" href="#">Subscribe on YouTube</a>
+      <a class="btn btn-dim" href="#community">Join the squad</a>
+    </div>
+    <div class="stats reveal">
+      <div class="widget"><small>Online now</small><b class="disp"><span class="count" style="--n:128"></span></b></div>
+      <div class="widget"><small>Squad members</small><b class="disp"><span class="count" style="--n:2480"></span></b></div>
+      <div class="widget"><small>Joined this week</small><b class="disp"><span class="count" style="--n:312"></span></b></div>
+    </div>
+    <div class="note">Sample numbers. Real counts appear when sign-in goes live.</div>
+  </div>
+</section>
+
+<div class="strip" aria-hidden="true"><div class="disp" id="stripInner"></div></div>
+
+<section id="feed" class="panel" data-bg="feed">
+  <div class="wrap">
+    <h2 class="disp">Live feed</h2>
+    <div class="filters" id="filters"></div>
+    <div class="vgrid" id="vgrid"></div>
+  </div>
+</section>
+
+<section id="community" class="panel" data-bg="community">
+  <div class="wrap">
+    <h2 class="disp">Community</h2>
+    <div class="two">
+      <div class="glass chat">
+        <div class="filters"><button aria-pressed="true"># general</button><button aria-pressed="false"># squad-finder</button><button aria-pressed="false"># clips</button></div>
+        <div class="msg"><span class="hex disp">G</span><div><b>[Gamertag] <small>sample</small></b><div>Anyone free for squads tonight?</div></div></div>
+        <div class="msg"><span class="hex disp" style="background:#6a6a76">N</span><div><b>[Gamertag] <small>sample</small></b><div>Count me in. Dropping in a few minutes.</div></div></div>
+        <div class="input">Sign in to write a message</div>
+        <div class="note">Chats are kept for 30 days, then deleted automatically.</div>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:20px">
+        <div class="widget call">
+          <div class="row"><span class="disp" style="font-size:32px;line-height:1">Squad call</span><b>02 / 10</b></div>
+          <div class="seats"><span class="hex on"></span><span class="hex on"></span><span class="hex"></span><span class="hex"></span><span class="hex"></span><span class="hex"></span><span class="hex"></span><span class="hex"></span><span class="hex"></span><span class="hex"></span></div>
+          <button class="btn">Join call</button>
+        </div>
+        <div class="glass chart reveal"><div class="eyebrow">Community growth (sample)</div>
+          <div class="bars"><span style="height:18%;animation-delay:.1s"></span><span style="height:26%;animation-delay:.2s"></span><span style="height:22%;animation-delay:.3s"></span><span style="height:38%;animation-delay:.4s"></span><span style="height:34%;animation-delay:.5s"></span><span style="height:52%;animation-delay:.6s"></span><span style="height:48%;animation-delay:.7s"></span><span style="height:70%;animation-delay:.8s"></span><span style="height:86%;animation-delay:.9s"></span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="rewards" class="panel" data-bg="rewards">
+  <div class="wrap">
+    <h2 class="disp">Rewards</h2>
+    <div class="two" style="grid-template-columns:1fr 1.2fr">
+      <div class="widget points reveal"><div class="eyebrow" style="color:#000">Your points (sample)</div><span class="disp"><span class="count" style="--n:120"></span></span><div class="meter"><i></i></div><div>Squad level. 180 points to Elite.</div></div>
+      <div class="glass missions">
+        <div class="mission"><div><b>Daily check-in <span class="plus">+10</span></b><small>Once a day.</small></div><button class="btn">Check in</button></div>
+        <div class="mission"><div><b>Chat <span class="plus">+2</span></b><small>Per message, 20 points a day.</small></div><a class="btn btn-dim" href="#community">Open chat</a></div>
+        <div class="mission"><div><b>Giveaway bonus <span class="plus">+?</span></b><small>Points from me during giveaways.</small></div><span class="chip">Watch the channel</span></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section id="store" class="panel" data-bg="store">
+  <div class="wrap">
+    <h2 class="disp">Store</h2>
+    <div class="sgrid">
+      <div class="glass item"><div class="art"><div class="hex disp">GG</div></div><b>[Sticker name]</b><span class="widget disp price">40 PTS</span></div>
+      <div class="glass item"><div class="art"><div class="hex disp" style="background:linear-gradient(135deg,var(--yellow),#6a5000)">AB</div></div><b>[Emoji pack name]</b><span class="widget disp price">50 PTS</span></div>
+      <div class="glass item"><div class="art"><div class="hex disp" style="background:linear-gradient(135deg,#fff,#444)">W</div></div><b>[Wallpaper name]</b><span class="widget disp price">150 PTS</span></div>
+    </div>
+    <div class="note">Everything you earn or buy stays on your own account and cannot be transferred.</div>
+  </div>
+</section>
+</main>
+
+<footer><div class="wrap"><span>Brilliant Gaming / 18+ only / Free to join</span><span><a data-link="youtube" href="#">YouTube</a> <a data-link="telegram" href="#" hidden>Telegram</a> <a data-link="discord" href="#" hidden>Discord</a></span></div></footer>
+
+<script src="games.js"></script>
+<script type="module" src="auth.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,30 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // One profile per signed-in Google account. The document id is the account id.
+    match /users/{uid} {
+      function validProfile(d) {
+        return d.name is string && d.name.size() >= 2 && d.name.size() <= 24
+          && d.avatar is string && d.avatar.matches('^(av:[0-5]|img)$')
+          && d.photo is string && d.photo.size() <= 40000
+          && (d.photo == '' || d.photo.matches('^data:image/jpeg;base64,.*'));
+      }
+      allow read: if request.auth != null;
+      allow create: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name','avatar','photo','ageConfirmed','createdAt'])
+        && validProfile(request.resource.data)
+        && request.resource.data.ageConfirmed == true
+        && request.resource.data.createdAt == request.time;
+      allow update: if request.auth != null && request.auth.uid == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['name','avatar','photo'])
+        && validProfile(request.resource.data);
+      allow delete: if request.auth != null && request.auth.uid == uid;
+    }
+
+    // Everything else is closed until a later stage opens it on purpose.
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
