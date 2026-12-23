@@ -1,8 +1,8 @@
-// Paste your Firebase web-app settings here (see SETUP-FIREBASE.txt, step 7).
+// Firebase web-app settings for Brilliant Gaming.
 // These values are not secrets. The database rules protect your data.
 export const FIREBASE_CONFIG = {
-  apiKey: "",
-  authDomain: "",
-  projectId: "",
-  appId: ""
+  apiKey: "AIzaSyAxKq_qbV9FY2KB76dfQnF2XLCezDUextM",
+  authDomain: "brilliant-gaming-cc2a8.firebaseapp.com",
+  projectId: "brilliant-gaming-cc2a8",
+  appId: "1:783810612179:web:324929d607896a17437d26"
 };
