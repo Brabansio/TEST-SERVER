@@ -146,3 +146,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @media (max-width:860px){.acols{grid-template-columns:1fr}}
 #prof,#acct{display:flex;flex-direction:column;gap:20px}
 .thumb img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.thumb b,.thumb .new{position:relative;z-index:1}.thumb .new{position:absolute}.thumb:has(img) b{font-size:22px;background:rgba(0,0,0,.65);padding:3px 10px}
+.thumb.short{background:#000}.thumb.short .blur{filter:blur(16px) brightness(.5);transform:scale(1.25)}
+.thumb.short .vert{position:absolute;top:0;bottom:0;left:50%;transform:translateX(-50%);aspect-ratio:9/16;overflow:hidden}
+.thumb.short .vert img{position:static;width:100%;height:100%;object-fit:cover}
+.stag{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.75);font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;padding:3px 8px}
+.vcard .meta b{line-height:1.3}
