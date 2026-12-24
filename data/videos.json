@@ -1,9 +1,389 @@
 {
-  "note": "Sample entries. Stage 3 replaces this file automatically from your YouTube channel.",
+  "updated": "2026-12-24T04:46:46.832Z",
   "videos": [
-    { "title": "[Latest video title]", "game": "PUBG", "tags": ["chickendinner", "squad"], "url": "https://www.youtube.com/@Brilliant_Gaming", "isNew": true },
-    { "title": "[Video title]", "game": "Arena Breakout", "tags": ["extraction", "solo"], "url": "https://www.youtube.com/@Brilliant_Gaming" },
-    { "title": "[Video title]", "game": "Call of Duty", "tags": ["warzone", "clutch"], "url": "https://www.youtube.com/@Brilliant_Gaming" },
-    { "title": "[Video title]", "game": "Game of Thrones", "tags": ["story", "gameplay"], "url": "https://www.youtube.com/@Brilliant_Gaming" }
+    {
+      "id": "52w9ngSV-6o",
+      "title": "Got You baby.......Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/52w9ngSV-6o/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=52w9ngSV-6o",
+      "published": "2026-12-21T15:00:27Z",
+      "isNew": true,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "qTMFbbfz0vo",
+      "title": "AGAIN MCX BABY !!!!   Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/qTMFbbfz0vo/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=qTMFbbfz0vo",
+      "published": "2026-12-21T08:15:32Z",
+      "isNew": true,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "bHy8CnCkLVk",
+      "title": "MCX Again !!!! Brabansion Playing ABI ..... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/bHy8CnCkLVk/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=bHy8CnCkLVk",
+      "published": "2026-12-20T15:00:03Z",
+      "isNew": true,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "RMphqtuVD6A",
+      "title": "MCX BABY !!!!!!!!.....Brabansion Playing ABI... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/RMphqtuVD6A/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=RMphqtuVD6A",
+      "published": "2026-12-20T08:15:17Z",
+      "isNew": true,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "sqWM-l7IBuk",
+      "title": "BAK TO BACK RED !!!.....Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/sqWM-l7IBuk/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=sqWM-l7IBuk",
+      "published": "2026-12-15T15:15:05Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "j8lhzr6Kd0Y",
+      "title": "RED !!!!...........Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/j8lhzr6Kd0Y/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=j8lhzr6Kd0Y",
+      "published": "2026-12-15T08:00:05Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "LvBWxlloU84",
+      "title": "Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/LvBWxlloU84/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=LvBWxlloU84",
+      "published": "2026-12-13T15:15:26Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "VKApDNtnG_o",
+      "title": "DOUBLE RED !!.........Brabansion Playing ABI ..... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/VKApDNtnG_o/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=VKApDNtnG_o",
+      "published": "2026-12-13T08:00:11Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "A5MDURpqmOY",
+      "title": "Sorry My Friend.....Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/A5MDURpqmOY/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=A5MDURpqmOY",
+      "published": "2026-12-08T15:15:12Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "lsItfqwlx_w",
+      "title": "Killed A Chad......Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/lsItfqwlx_w/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=lsItfqwlx_w",
+      "published": "2026-12-08T08:00:15Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "WYy5-QFG1TM",
+      "title": "Brabansion Playing ABI ..... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/WYy5-QFG1TM/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=WYy5-QFG1TM",
+      "published": "2026-12-03T15:15:21Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "M0zhTIY_ICw",
+      "title": "Dont Sneak Around ....Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/M0zhTIY_ICw/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=M0zhTIY_ICw",
+      "published": "2026-12-03T08:00:04Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "B8xM0TNKyZs",
+      "title": "RED IIIII Brabansion Playing ABI ....... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/B8xM0TNKyZs/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=B8xM0TNKyZs",
+      "published": "2026-12-01T08:15:06Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "jOLiA42Xwm4",
+      "title": "KILL + SAVE .........Brabansion  Playing ABI [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/jOLiA42Xwm4/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=jOLiA42Xwm4",
+      "published": "2026-12-01T08:00:11Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "IL4-hmsIGUQ",
+      "title": "DONT HIDE!!!!  Brabansion Playing ABI ..... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/IL4-hmsIGUQ/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=IL4-hmsIGUQ",
+      "published": "2026-11-27T15:15:24Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "-0H9hqSE1n4",
+      "title": "RED LION !!!!!!!........[ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/-0H9hqSE1n4/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=-0H9hqSE1n4",
+      "published": "2026-11-27T07:45:28Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "iz6wGfq44YU",
+      "title": "RED!!!!!... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/iz6wGfq44YU/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=iz6wGfq44YU",
+      "published": "2026-11-25T15:15:27Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "maSPtSTvHEM",
+      "title": "Another AUG SPRAY....... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/maSPtSTvHEM/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=maSPtSTvHEM",
+      "published": "2026-11-25T08:15:29Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "4Q0yOvhoZ_Q",
+      "title": "ONLY 1 KIL AND GET \"1 MIL\"... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/4Q0yOvhoZ_Q/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=4Q0yOvhoZ_Q",
+      "published": "2026-11-25T08:00:08Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "G8rMAKgHtZk",
+      "title": "AUG SPRAY......... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/G8rMAKgHtZk/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=G8rMAKgHtZk",
+      "published": "2026-11-18T15:15:16Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "s8nnqD7iS3E",
+      "title": "Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/s8nnqD7iS3E/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=s8nnqD7iS3E",
+      "published": "2026-11-18T08:15:12Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "hAwOLCPR1uA",
+      "title": "RED !!!!!!.....Brabansio Playing ABI... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/hAwOLCPR1uA/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=hAwOLCPR1uA",
+      "published": "2026-11-15T15:15:00Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "DVLwDtRXTQk",
+      "title": "1 MIL I MPX Spray I Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/DVLwDtRXTQk/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=DVLwDtRXTQk",
+      "published": "2026-11-15T08:15:08Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    },
+    {
+      "id": "raDGwtSV2vk",
+      "title": "2V1..Brabansio playing ABI... [ Arena Breakout Infinite ]",
+      "tags": [
+        "Arena Breakout",
+        "Arena Breakout Infinite",
+        "FPS",
+        "Tactical FPS",
+        "Extraction Shooter"
+      ],
+      "thumb": "https://i.ytimg.com/vi/raDGwtSV2vk/maxresdefault.jpg",
+      "url": "https://www.youtube.com/watch?v=raDGwtSV2vk",
+      "published": "2026-11-15T08:00:29Z",
+      "isNew": false,
+      "game": "Arena Breakout"
+    }
   ]
 }
