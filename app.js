@@ -73,7 +73,8 @@ function renderFeed(videos){
     games.forEach(function(n){var b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(n===cur));b.addEventListener('click',function(){cur=n;draw()});f.appendChild(b)});
     g.innerHTML=videos.filter(function(v){return cur==='All'||v.game===cur}).map(function(v){
       var url=/^https:\/\//.test(v.url)?v.url:'#';
-      return '<a class="glass vcard" href="'+esc(url)+'" target="_blank" rel="noopener"><div class="thumb"><b class="disp">'+esc(v.game)+'</b>'+(v.isNew?'<span class="new">New</span>':'')+'</div><div class="meta"><b>'+esc(v.title)+'</b><div class="tags">'+(v.tags||[]).map(function(t){return '<span class="chip">#'+esc(t)+'</span>'}).join('')+'</div></div></a>';
+      var img=/^https:\/\/i\d?\.ytimg\.com\//.test(v.thumb||'')?'<img src="'+esc(v.thumb)+'" alt="" loading="lazy">':'';
+      return '<a class="glass vcard" href="'+esc(url)+'" target="_blank" rel="noopener"><div class="thumb">'+img+(v.game?'<b class="disp">'+esc(v.game)+'</b>':'')+(v.isNew?'<span class="new">New</span>':'')+'</div><div class="meta"><b>'+esc(v.title)+'</b><div class="tags">'+(v.tags||[]).map(function(t){return '<span class="chip">#'+esc(t)+'</span>'}).join('')+'</div></div></a>';
     }).join('');
   }
   draw();
