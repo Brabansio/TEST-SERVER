@@ -73,7 +73,7 @@ function renderFeed(videos){
     f.innerHTML='';
     games.forEach(function(n){var b=document.createElement('button');b.textContent=n;b.setAttribute('aria-pressed',String(n===cur));b.addEventListener('click',function(){cur=n;draw()});f.appendChild(b)});
     var list=cur==='All'?videos.slice(0,10):videos.filter(function(v){return v.game===cur});
-    if(!list.length){g.innerHTML='<div class="glass card" style="grid-column:1/-1"><b>No videos for '+esc(cur)+' yet.</b><span class="note">New uploads appear here automatically.</span></div>';return}
+    if(!list.length){var yl=document.querySelector('[data-link="youtube"]'),yu=yl&&/^https:\/\//.test(yl.href)?yl.href:'https://www.youtube.com/@Brilliant_Gaming';g.innerHTML='<div class="glass card" style="grid-column:1/-1"><b>Check my YouTube channel for more updates.</b><a class="btn" style="align-self:flex-start" href="'+esc(yu)+'" target="_blank" rel="noopener">Open YouTube channel</a></div>';return}
     g.innerHTML=list.map(function(v){
       var url=/^https:\/\//.test(v.url)?v.url:'#';
       var ok=/^https:\/\/i\d?\.ytimg\.com\//.test(v.thumb||'');
