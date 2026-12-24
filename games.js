@@ -9,6 +9,7 @@ window.GAMES = [
   "Blood Hunt",
   "Rogue Company",
   "Steel Hunter",
+  "Farlight 84",
   "Game of Thrones",
   "Call of Duty"
 ];
