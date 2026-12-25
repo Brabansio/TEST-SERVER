@@ -1,12 +1,12 @@
 import {FIREBASE_CONFIG as C} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,deleteUser,reauthenticateWithPopup} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const configured=!!(C&&C.apiKey&&C.projectId);
 export var auth=null,db=null;
 if(configured){var app=initializeApp(C);auth=getAuth(app);db=getFirestore(app)}
-export {doc,getDoc,updateDoc,deleteDoc,deleteUser,reauthenticateWithPopup,GoogleAuthProvider};
+export {doc,getDoc,setDoc,updateDoc,deleteDoc,deleteUser,reauthenticateWithPopup,GoogleAuthProvider,serverTimestamp,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp};
 
 export const AVATARS=[['#e11d2e','#5c0a12'],['#ffd21f','#8a6a00'],['#6a6a76','#26262b'],['#2f5bea','#0b1a5c'],['#1f9d55','#0b3d22'],['#8b3dd9','#2b0b4d']];
 
@@ -47,7 +47,10 @@ export async function ensureProfile(u){
   if(p)return p;
   var name=(u.displayName||'Player').replace(/[<>]/g,'').trim().slice(0,24);if(name.length<2)name='Player';
   p={name:name,avatar:'av:0',photo:'',ageConfirmed:true,createdAt:serverTimestamp()};
-  await setDoc(doc(db,'users',u.uid),p);
+  var b=writeBatch(db);
+  b.set(doc(db,'users',u.uid),p);
+  b.set(doc(db,'events','join-'+u.uid),{type:'join',uid:u.uid,name:name,at:serverTimestamp()});
+  await b.commit();
   return await loadProfile(u.uid);
 }
 

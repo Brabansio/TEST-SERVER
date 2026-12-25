@@ -3,7 +3,7 @@
 var VIDEO=/\.(mp4|webm)$/i;
 function g(k){try{return localStorage.getItem(k)}catch(e){return null}}
 var t=g('bg-theme');if(t)document.documentElement.style.setProperty('--red',t);
-var cfgs={account:{file:'bg-account.jpg',mobile:'bg-account-mobile.jpg',darkness:70}};
+var cfgs={account:{file:'bg-account.jpg',mobile:'bg-account-mobile.jpg',darkness:70},chat:{file:'bg-chat.jpg',mobile:'bg-chat-mobile.jpg',darkness:75}};
 document.querySelectorAll('[data-bg]').forEach(function(p){
   var c=cfgs[p.dataset.bg];if(!c)return;
   p.style.setProperty('--ov',String(c.darkness/100));

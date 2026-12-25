@@ -151,3 +151,47 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .thumb.short .vert img{position:static;width:100%;height:100%;object-fit:cover}
 .stag{position:absolute;left:8px;top:8px;z-index:2;background:rgba(0,0,0,.75);font-size:10px;font-weight:600;letter-spacing:.16em;text-transform:uppercase;padding:3px 8px}
 .vcard .meta b{line-height:1.3}
+
+/* ---- chat (Stage 4a) ---- */
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.chatapp{display:grid;grid-template-columns:240px minmax(0,1fr);gap:20px;align-items:stretch;height:calc(100vh - 190px);min-height:520px}
+.rooms{padding:18px;display:flex;flex-direction:column;gap:12px;min-height:0}
+.roomlist{display:flex;flex-direction:column;gap:6px}
+.roombtn{text-align:left;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#e4e4ea;font:500 16px 'Fira Sans',sans-serif;padding:0 14px;min-height:46px;cursor:pointer}
+.roombtn[aria-pressed="true"]{background:var(--red);border-color:var(--red);color:#fff;box-shadow:0 0 22px color-mix(in srgb,var(--red) 55%,transparent)}
+.room{display:flex;flex-direction:column;min-height:0;min-width:0;padding:18px;gap:12px}
+.rhead{display:flex;justify-content:space-between;align-items:flex-start;gap:12px}
+.rhead h2{font-size:34px;line-height:1}
+.chip.owner{background:var(--yellow);color:#000;border-color:var(--yellow);font-weight:600;font-size:10px;letter-spacing:.14em}
+.msgs{flex:1;min-height:0;overflow-y:auto;display:flex;flex-direction:column;gap:10px;padding-right:6px;overscroll-behavior:contain}
+.cm{display:flex;gap:10px;align-items:flex-start;position:relative;padding:4px 0}
+.cm .cb{min-width:0;flex:1}
+.cm .ch{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.cm .cn{font-size:14px}
+.cm time{font-size:11px;color:var(--grey)}
+.cm .ct{overflow-wrap:anywhere;white-space:pre-wrap;line-height:1.4}
+.cm.bot{background:rgba(255,210,31,.07);border-left:3px solid var(--yellow);padding:8px 10px}
+.cm .ca{display:flex;gap:6px;opacity:0;transition:opacity .15s}
+.cm:hover .ca,.cm:focus-within .ca{opacity:1}
+@media (hover:none){.cm .ca{opacity:1}}
+.mini{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.2);color:#e4e4ea;font:500 12px 'Fira Sans',sans-serif;min-height:30px;padding:0 10px;cursor:pointer}
+.mini.danger{border-color:var(--red);color:#fff;background:color-mix(in srgb,var(--red) 40%,#000)}
+.dayline{display:flex;align-items:center;gap:12px;font-size:11px;font-weight:600;letter-spacing:.2em;text-transform:uppercase;color:#8a8a95;margin:6px 0}
+.dayline::before,.dayline::after{content:"";flex:1;height:1px;background:rgba(255,255,255,.14)}
+.sysnote{align-self:center;text-align:center;font-size:12px;color:var(--grey);border:1px dashed rgba(255,255,255,.2);padding:6px 12px;margin-top:6px}
+.loadmore{align-self:center;min-height:38px}
+.composer{display:flex;gap:10px}
+.composer input{flex:1;min-width:0;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.45);color:#fff;min-height:48px;padding:0 14px;font:16px 'Fira Sans',sans-serif}
+.composer input:focus{outline:2px solid var(--red);outline-offset:0}
+.feed{display:flex;flex-direction:column;gap:2px;max-height:460px;overflow-y:auto}
+.frow{display:flex;align-items:center;gap:10px;padding:8px 4px;border-bottom:1px solid rgba(255,255,255,.08)}
+.frow .ftext{flex:1;min-width:0;overflow-wrap:anywhere}
+.frow time{font-size:11px;color:var(--grey);white-space:nowrap}
+.fdot{width:9px;height:9px;background:#6a6a76;flex:none}
+.frow.good .fdot{background:#34d17a}.frow.bad .fdot{background:var(--red)}
+@media (max-width:860px){
+ .chatapp{grid-template-columns:1fr;height:calc(100vh - 150px);min-height:480px;gap:12px}
+ .rooms{padding:10px}.rooms .eyebrow,.rooms .note{display:none}
+ .roomlist{flex-direction:row;overflow-x:auto}.roombtn{white-space:nowrap;min-height:42px}
+ nav{display:none}
+}
