@@ -18,13 +18,19 @@
 <div id="gate" class="glass card" style="max-width:520px"><div class="disp" style="font-size:40px;line-height:1">Members only</div><div id="gatemsg" class="empty">Sign in with Google to join the chat.</div><div class="note">You must be 18 or older.</div></div>
 <div id="blocked" class="glass card" style="max-width:520px" hidden><div class="disp" style="font-size:40px;line-height:1">You are blocked</div><div class="empty">The owner has blocked this account, so chat is switched off for it.</div></div>
 <div id="app" class="chatapp" hidden>
- <aside class="glass rooms" aria-label="Rooms">
-  <div class="eyebrow">Brilliant Gaming</div>
+ <aside class="glass rooms" aria-label="Rooms and groups">
+  <div class="eyebrow glabel">Rooms</div>
   <div id="roomlist" class="roomlist"></div>
-  <div class="note">Groups, friends and calls arrive in the next stages.</div>
+  <div class="eyebrow glabel">My groups</div>
+  <div id="grouplist" class="roomlist"></div>
+  <div class="note glabel" id="nogroups">No groups yet. Make one for your friends.</div>
+  <button class="btn" id="newgroup" type="button">+ New group</button>
+  <button class="btn btn-ghost" id="allgroups" type="button" hidden>All groups (owner)</button>
+  <div id="adminlist" class="roomlist"></div>
+  <div class="note glabel">Friends, communities and calls arrive in the next stages.</div>
  </aside>
  <section class="glass room" aria-label="Chat room">
-  <div class="rhead"><div><h2 class="disp" id="rname" style="margin:0"></h2><div class="note" id="rdesc"></div></div><span class="chip" id="rrole" hidden>Owner</span></div>
+  <div class="rhead"><div><h2 class="disp" id="rname" style="margin:0"></h2><div class="note" id="rdesc"></div></div><div class="row2" style="flex-wrap:nowrap"><button class="btn btn-ghost" id="ginfo" type="button" hidden>Group info</button><span class="chip" id="rrole" hidden>Owner</span></div></div>
   <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
   <form id="composer" class="composer" autocomplete="off">
    <label class="sr" for="text">Message</label>
@@ -35,6 +41,7 @@
  </section>
 </div>
 </div></main>
+<script src="ui.js"></script>
 <script src="app-lite.js"></script>
 <script type="module" src="chat.js"></script>
 </body></html>

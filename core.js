@@ -62,7 +62,7 @@ export function wireHeader(onUser){
   btn.addEventListener('click',signIn);
   onAuthStateChanged(auth,async function(u){
     if(menu){menu.remove();menu=null}
-    if(!u){btn.hidden=false;onUser(null,null);return}
+    if(!u){btn.hidden=false;window.__bgSignedIn=false;onUser(null,null);window.dispatchEvent(new CustomEvent('bg-user',{detail:{signedIn:false}}));return}
     var p=null;try{p=await ensureProfile(u)}catch(e){toast('Could not load your profile. Check the database rules.')}
     btn.hidden=true;
     menu=document.createElement('div');menu.className='umenu';
@@ -77,5 +77,6 @@ export function wireHeader(onUser){
     document.addEventListener('click',function(){d.hidden=true});
     menu.appendChild(b);menu.appendChild(d);btn.parentNode.insertBefore(menu,btn);
     onUser(u,p);
+    window.__bgSignedIn=true;window.dispatchEvent(new CustomEvent('bg-user',{detail:{signedIn:true}}));
   });
 }

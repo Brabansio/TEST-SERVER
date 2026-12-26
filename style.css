@@ -28,8 +28,10 @@ linear-gradient(var(--c),var(--c)) bottom right/14px 2px no-repeat,linear-gradie
 .top .wrap{display:flex;align-items:center;justify-content:space-between;gap:16px;height:64px}
 .logo{font-size:28px;line-height:1}.logo span{color:var(--red)}
 nav{display:flex;gap:26px}
-nav a{font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#d4d4db}
+nav a{display:flex;align-items:center;height:64px;position:relative;font-weight:600;font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#d4d4db}
 nav a:hover{color:var(--red)}
+nav a.on{color:#fff}
+nav a.on::after{content:"";position:absolute;left:0;right:0;bottom:0;height:3px;background:var(--red);box-shadow:0 0 12px var(--red)}
 .tools{display:flex;align-items:center;gap:10px;position:relative}
 .themebtn{width:44px;height:44px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;cursor:pointer;display:flex;align-items:center;justify-content:center}
 .themebtn i{width:20px;height:20px;border-radius:50%;background:var(--red);box-shadow:0 0 12px var(--red);display:block}
@@ -191,7 +193,60 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .frow.good .fdot{background:#34d17a}.frow.bad .fdot{background:var(--red)}.frow.warn .fdot{background:var(--yellow)}
 @media (max-width:860px){
  .chatapp{grid-template-columns:1fr;height:calc(100vh - 150px);min-height:480px;gap:12px}
- .rooms{padding:10px}.rooms .eyebrow,.rooms .note{display:none}
- .roomlist{flex-direction:row;overflow-x:auto}.roombtn{white-space:nowrap;min-height:42px}
+ .rooms{padding:10px;flex-direction:row;align-items:center;overflow-x:auto;overflow-y:hidden;gap:6px}
+ .rooms .glabel{display:none}
+ .roomlist{display:contents}
+ .roombtn,.rooms .btn{white-space:nowrap;min-height:42px;flex:none}
  nav{display:none}
 }
+
+/* ---- you-are-here menu, phone tab bar, guided tour ---- */
+.here{font-weight:600;font-size:11px;letter-spacing:.2em;text-transform:uppercase;color:var(--grey);border-left:1px solid rgba(255,255,255,.22);padding-left:12px;margin-right:auto;margin-left:-4px}
+.guidebtn{width:44px;height:44px;border:1px solid rgba(255,255,255,.25);background:rgba(255,255,255,.07);color:#fff;cursor:pointer;font:400 26px/1 'Squada One',Impact,sans-serif}
+.guidebtn:hover{border-color:var(--yellow);color:var(--yellow)}
+.tabbar{display:none}
+.tour{position:fixed;inset:0;z-index:300}
+.tour-dim{position:absolute;inset:0;background:rgba(0,0,0,.74)}
+.tour-spot{position:fixed;border:2px solid var(--yellow);box-shadow:0 0 0 9999px rgba(0,0,0,.74),0 0 18px var(--yellow);pointer-events:none}
+.tour-card,.tour-offer{position:fixed;left:50%;transform:translateX(-50%);width:min(440px,calc(100vw - 32px));padding:18px;display:flex;flex-direction:column;gap:10px;z-index:2}
+.tour-card.center{top:50%;bottom:auto;transform:translate(-50%,-50%)}
+.tour-offer{bottom:20px;z-index:250}
+.tour-top{display:flex;align-items:center;gap:8px;font-size:13px}
+.tour-who{width:26px;height:26px;background:#000;color:var(--yellow);display:flex;align-items:center;justify-content:center;font:400 18px/1 'Squada One',Impact,sans-serif}
+.tour-n{margin-left:auto;font-weight:600;font-size:12px}
+.tour-soon{background:#000;color:var(--yellow);font-size:10px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;padding:2px 8px}
+.tour-h{font-size:34px;line-height:1;margin:0}
+.tour-p{margin:0;font-size:15px;line-height:1.45}
+.tour-row{display:flex;gap:10px;align-items:center;margin-top:4px}
+.tour-row .btn{flex:1}
+.tour-back{background:#000;box-shadow:none}
+.tour-back:disabled{opacity:.35;cursor:default}
+.tour-close{background:none;border:0;color:#000;text-decoration:underline;font:600 13px 'Fira Sans',sans-serif;cursor:pointer;min-height:44px;padding:0 6px}
+@media (max-width:860px){
+ .here{display:none}
+ .tabbar{display:grid;grid-template-columns:repeat(6,1fr);position:fixed;left:0;right:0;bottom:0;z-index:55;background:rgba(8,8,10,.98);border-top:1px solid rgba(255,255,255,.14);padding-bottom:env(safe-area-inset-bottom,0px)}
+ .tabbar a{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;min-height:58px;position:relative;color:#b9b9c2;font-weight:600;font-size:10px;letter-spacing:.08em;text-transform:uppercase}
+ .tabbar a.on{color:#fff}
+ .tabbar a.on svg{color:var(--red);filter:drop-shadow(0 0 6px var(--red))}
+ .tabbar a.on::before{content:"";position:absolute;left:18%;right:18%;top:0;height:3px;background:var(--red);box-shadow:0 0 10px var(--red)}
+ body.hastabs{padding-bottom:calc(58px + env(safe-area-inset-bottom,0px))}
+ .toast{bottom:calc(74px + env(safe-area-inset-bottom,0px))}
+ .chatapp{height:calc(100vh - 150px - 58px - env(safe-area-inset-bottom,0px));height:calc(100dvh - 150px - 58px - env(safe-area-inset-bottom,0px));grid-template-rows:auto minmax(0,1fr)}
+ .tour-offer{bottom:calc(70px + env(safe-area-inset-bottom,0px))}
+}
+@media (max-width:560px){
+ .top .wrap{gap:8px}.logo{font-size:24px}.tools{gap:6px}
+ #authBtn{padding:0 12px;letter-spacing:.06em;font-size:12px}
+ .guidebtn,.themebtn{width:40px;height:40px}
+}
+@media (prefers-reduced-motion:reduce){.tour-spot{transition:none}}
+
+/* ---- private groups ---- */
+.rooms{overflow-y:auto}
+.rooms .btn{min-height:46px}
+.modal.scroll{max-height:calc(100vh - 32px);overflow-y:auto;overscroll-behavior:contain}
+.field input[type=text]{width:100%}
+.field input[readonly]{flex:1;min-width:0}
+.mlist{display:flex;flex-direction:column;gap:2px}
+.mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
+.mrow .mname{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
