@@ -188,7 +188,7 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .frow .ftext{flex:1;min-width:0;overflow-wrap:anywhere}
 .frow time{font-size:11px;color:var(--grey);white-space:nowrap}
 .fdot{width:9px;height:9px;background:#6a6a76;flex:none}
-.frow.good .fdot{background:#34d17a}.frow.bad .fdot{background:var(--red)}
+.frow.good .fdot{background:#34d17a}.frow.bad .fdot{background:var(--red)}.frow.warn .fdot{background:var(--yellow)}
 @media (max-width:860px){
  .chatapp{grid-template-columns:1fr;height:calc(100vh - 150px);min-height:480px;gap:12px}
  .rooms{padding:10px}.rooms .eyebrow,.rooms .note{display:none}

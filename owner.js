@@ -1,4 +1,4 @@
-import {configured,db,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,orderBy,limit,onSnapshot,getDocs,writeBatch,serverTimestamp} from './core.js';
+import {configured,db,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,serverTimestamp} from './core.js';
 var $=function(i){return document.getElementById(i)};
 function el(tag,cls,text){var e=document.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 var me=null,unsub=null,first=true,alerts=false,bans={};
@@ -15,30 +15,47 @@ function label(e){
  if(e.type==='unban')return 'Unblocked: '+e.name;
  return e.type+': '+(e.name||'');
 }
-function drawFeed(docs){
+var evs=[],mutes=[],names={},unsub2=null,loadedAt=Date.now();
+function nameOf(uid){
+ if(names[uid])return names[uid];
+ names[uid]='Member';
+ getDoc(doc(db,'users',uid)).then(function(s){if(s.exists()){names[uid]=s.data().name;drawFeed()}}).catch(function(){});
+ return names[uid];
+}
+function dur(sec){return sec<3600?(sec/60)+' min':(sec/3600)+' h'}
+function lockSecs(n){return n<=0?0:n===1?60:n===2?300:n===3?900:n===4?3600:n===5?21600:86400}
+function drawFeed(){
+ var rows=[];
+ evs.forEach(function(d){var e=d.data({serverTimestamps:'estimate'});rows.push({ms:e.at.toMillis(),text:label(e),cls:e.type==='ban'?'bad':e.type==='join'?'good':''})});
+ mutes.forEach(function(d){var c=d.data();rows.push({ms:c.lockAt.toMillis(),text:'Security Bot muted '+nameOf(d.id)+' for '+dur(lockSecs(c.strikes))+' (offence '+c.strikes+')',cls:'warn'})});
+ rows.sort(function(a,b){return b.ms-a.ms});
  var f=$('feed');f.innerHTML='';
- if(!docs.length){f.appendChild(el('div','empty','Nothing yet. New members and blocks will appear here.'));return}
- docs.forEach(function(d){
-  var e=d.data({serverTimestamps:'estimate'});
-  var r=el('div','frow '+(e.type==='ban'?'bad':e.type==='join'?'good':''));
-  r.appendChild(el('span','fdot'));
-  r.appendChild(el('span','ftext',label(e)));
-  r.appendChild(el('time','',when(e.at)));
-  f.appendChild(r);
+ if(!rows.length){f.appendChild(el('div','empty','Nothing yet. New members, mutes and blocks will appear here.'));return}
+ rows.slice(0,60).forEach(function(r){
+  var row=el('div','frow '+r.cls);
+  row.appendChild(el('span','fdot'));
+  row.appendChild(el('span','ftext',r.text));
+  var d=new Date(r.ms);
+  row.appendChild(el('time','',d.toLocaleDateString([],{day:'numeric',month:'short'})+' '+d.toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})));
+  f.appendChild(row);
  });
 }
+function alertNow(text){if(alerts){try{new Notification('Brilliant Gaming',{body:text})}catch(e){}}}
 function startFeed(){
- if(unsub)unsub();first=true;
+ if(unsub)unsub();if(unsub2)unsub2();first=true;var firstM=true;
  unsub=onSnapshot(query(collection(db,'events'),orderBy('at','desc'),limit(50)),function(s){
-  drawFeed(s.docs);
-  if(!first&&alerts){
-   s.docChanges().forEach(function(c){
-    if(c.type!=='added'||c.doc.metadata.hasPendingWrites)return;
-    try{new Notification('Brilliant Gaming',{body:label(c.doc.data())})}catch(e){}
-   });
-  }
+  evs=s.docs;drawFeed();
+  if(!first){s.docChanges().forEach(function(c){if(c.type==='added'&&!c.doc.metadata.hasPendingWrites)alertNow(label(c.doc.data()))})}
   first=false;
  },function(){$('feed').innerHTML='';$('feed').appendChild(el('div','empty','Could not load the feed. Publish the new database rules first.'))});
+ unsub2=onSnapshot(query(collection(db,'chatState'),where('strikes','>=',1),limit(50)),function(s){
+  mutes=s.docs;drawFeed();
+  if(!firstM){s.docChanges().forEach(function(c){
+   if(c.type==='removed')return;var d=c.doc.data();
+   if(d.lockAt&&d.lockAt.toMillis()>=loadedAt)alertNow('Security Bot muted '+nameOf(c.doc.id)+' for '+dur(lockSecs(d.strikes)));
+  })}
+  firstM=false;
+ },function(){});
 }
 async function loadMembers(){
  var box=$('members');box.innerHTML='';box.appendChild(el('div','empty','Loading...'));
@@ -85,6 +102,7 @@ async function makeRooms(){
 if(!configured){$('gatemsg').textContent='Sign-in is not set up yet.'}
 else wireHeader(async function(u,p){
  if(unsub){unsub();unsub=null}
+ if(unsub2){unsub2();unsub2=null}
  $('panel').hidden=true;$('gate').hidden=false;
  if(!u){me=null;return}
  var ok=false;try{ok=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){}
