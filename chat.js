@@ -1,4 +1,4 @@
-import {configured,auth,db,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp} from './core.js';
+import {configured,auth,db,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
 var $=function(i){return document.getElementById(i)};
 var DAY=86400000,KEEP=30*DAY,GAP=1500,MAXLIVE=150;
 var ROOMS=[
@@ -61,6 +61,7 @@ function buildRooms(){
   var b=el('button','roombtn',r.name);b.type='button';b.dataset.id=r.id;b.setAttribute('aria-pressed','false');
   b.addEventListener('click',function(){openRoom(r.id)});l.appendChild(b);
  });
+ queueUnread();
 }
 function msgSeg(r){var m=/^c:([^:]+):(\d+)$/.exec(r);return m?['communities',m[1],'channels',m[2],'messages']:['groups',r,'messages']}
 function isChan(r){return /^c:[^:]+:\d+$/.test(r||'')}
@@ -84,7 +85,75 @@ function openRoom(id){
  document.querySelectorAll('.roombtn').forEach(function(b){var on=b.dataset.id===room;b.setAttribute('aria-pressed',String(on));if(on&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}});
  if(!started){started=true;if(!sessionStorage.getItem('bg-welcomed')){try{sessionStorage.setItem('bg-welcomed','1')}catch(e){}botSay('Help Bot','H','Welcome, '+me.p.name+'! Type !help to learn how the chat works, !rules to read the rules or !tour for a guided tour.')}}
  subscribe();render();
+ UNREAD[room]=0;setRead(room,Date.now());paintBadges();
 }
+
+/* ---------- unread counts ----------
+   "Last read" is kept in this browser only (nothing is stored on the server).
+   Other rooms are counted with cheap count queries: on load, every 3 minutes while the tab is open
+   and when you come back to the tab. The open room is always up to date. */
+var UNREAD={},countedAt={},unreadTimer=null,unreadBusy=false,lastUnreadRun=0;
+function rkey(id){return 'bg-read:'+me.u.uid+':'+id}
+function getRead(id){try{var v=localStorage.getItem(rkey(id));return v?+v:null}catch(e){return null}}
+function setRead(id,t){try{localStorage.setItem(rkey(id),String(t))}catch(e){}}
+function allRoomIds(){
+ var ids=ROOMS.map(function(r){return r.id});
+ Object.keys(GROUPS).forEach(function(k){ids.push(k)});
+ Object.keys(COMMS).forEach(function(cid){Object.keys(CHANS[cid]||{}).forEach(function(n){ids.push('c:'+cid+':'+n)})});
+ return ids;
+}
+function markRead(){
+ if(!room||!me||document.visibilityState==='hidden')return;
+ var t=Date.now();
+ live.forEach(function(m){if(m.createdAt&&m.createdAt.toMillis&&m.createdAt.toMillis()>t)t=m.createdAt.toMillis()});
+ setRead(room,t);
+ if(UNREAD[room]){UNREAD[room]=0;paintBadges()}
+}
+function paintBadges(){
+ var total=0;
+ document.querySelectorAll('.roombtn[data-id]').forEach(function(b){
+  var n=UNREAD[b.dataset.id]||0,old=b.querySelector('.ubadge');
+  if(n>0){
+   var txt=n>99?'99+':String(n);
+   if(!old){old=el('span','ubadge','');b.appendChild(old)}
+   old.textContent=txt;old.setAttribute('aria-label',n+' unread');
+   b.classList.add('hasunread');
+  }else{if(old)old.remove();b.classList.remove('hasunread')}
+ });
+ Object.keys(UNREAD).forEach(function(k){total+=UNREAD[k]||0});
+ var base=document.title.replace(/^\(\d+\+?\)\s*/,'');
+ document.title=(total>0?'('+(total>99?'99+':total)+') ':'')+base;
+}
+async function refreshUnread(force){
+ if(!me||unreadBusy)return;
+ var now=Date.now();
+ var ids=allRoomIds().filter(function(id){return id!==room&&(force||!countedAt[id]||now-countedAt[id]>150000)});
+ if(!ids.length){paintBadges();return}
+ unreadBusy=true;lastUnreadRun=now;
+ await Promise.all(ids.map(async function(id){
+  var last=getRead(id);
+  if(last===null){setRead(id,now);UNREAD[id]=0;countedAt[id]=now;return}
+  try{
+   var r=await getCountFromServer(query(collection(db,...msgSeg(id)),where('createdAt','>',Timestamp.fromMillis(last))));
+   UNREAD[id]=r.data().count;countedAt[id]=Date.now();
+  }catch(e){UNREAD[id]=0;countedAt[id]=Date.now()}
+ }));
+ unreadBusy=false;paintBadges();
+}
+var unreadQueued=null;
+function queueUnread(){
+ paintBadges();
+ if(unreadQueued)clearTimeout(unreadQueued);
+ unreadQueued=setTimeout(function(){unreadQueued=null;refreshUnread(false)},900);
+}
+function startUnread(){
+ if(unreadTimer)return;
+ unreadTimer=setInterval(function(){if(document.visibilityState==='visible')refreshUnread(true)},180000);
+ document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='visible'){markRead();if(Date.now()-lastUnreadRun>30000)refreshUnread(true)}
+ });
+}
+
 function subscribe(){
  if(unsub){unsub();unsub=null}
  var cutoff=Timestamp.fromMillis(Date.now()-KEEP);
@@ -94,7 +163,7 @@ function subscribe(){
   if(mine!==room)return;
   live=s.docs.map(function(d){var x=d.data({serverTimestamps:'estimate'});x.id=d.id;x.pending=d.metadata.hasPendingWrites;return x}).reverse();
   live.full=s.docs.length>=liveLimit;
-  render();sweep(mine);
+  render();sweep(mine);markRead();
  },function(e){
   if(mine!==room)return;
   live=[];render();
@@ -198,6 +267,7 @@ function buildGroupList(){
   b.addEventListener('click',function(){openRoom(g.id)});l.appendChild(b);
  });
  $('nogroups').hidden=arr.length>0;
+ queueUnread();
 }
 function watchMyGroups(){
  if(unsubG){unsubG();unsubG=null}
@@ -475,6 +545,7 @@ function buildCommList(){
   l.appendChild(wrap);
  });
  $('nocomms').hidden=arr.length>0;
+ queueUnread();
 }
 function watchChannels(cid){
  if(unsubCH[cid])return;
@@ -872,7 +943,7 @@ if(!configured){show('gate');$('gatemsg').textContent='Sign-in is not set up yet
 else{
  wireHeader(async function(u,p){
   if(unsub){unsub();unsub=null}
-  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();show('gate');return}
+  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();UNREAD={};countedAt={};show('gate');return}
   me={u:u,p:p};
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
@@ -890,7 +961,7 @@ else{
    $('newcomm').addEventListener('click',newCommunity);
    $('allgroups').addEventListener('click',loadAllGroups)}
   $('allgroups').hidden=!isAdmin;
-  watchMyGroups();watchMyCommunities();
+  watchMyGroups();watchMyCommunities();startUnread();
   status();
   var want=(location.hash||'').slice(1);if(want.indexOf('g-')===0)want=want.slice(2);
   var cmatch=/^c-(.+)-(\d+)$/.exec(want);if(cmatch)want='c:'+cmatch[1]+':'+cmatch[2];
