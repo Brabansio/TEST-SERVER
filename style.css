@@ -250,3 +250,16 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 .mlist{display:flex;flex-direction:column;gap:2px}
 .mrow{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid rgba(255,255,255,.08)}
 .mrow .mname{flex:1;min-width:0;display:flex;align-items:center;gap:8px;flex-wrap:wrap;overflow-wrap:anywhere}
+
+/* ---- communities ---- */
+.comm{display:flex;flex-direction:column;gap:6px;padding:8px 0 4px;border-top:1px solid rgba(255,255,255,.1)}
+.commhead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.commhead b{font-size:14px;letter-spacing:.04em;overflow-wrap:anywhere}
+.roombtn.sub{min-height:40px;font-size:15px;margin-left:10px}
+.comm .mini{align-self:flex-start}
+@media (max-width:860px){
+ .comm{display:contents}.commhead{display:contents}
+ .commhead b{flex:none;font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:var(--red);padding:0 4px 0 10px;white-space:nowrap}
+ .roombtn.sub{margin-left:0}
+ .comm .mini{flex:none;min-height:42px;white-space:nowrap}
+}
