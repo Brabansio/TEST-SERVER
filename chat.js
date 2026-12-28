@@ -1,4 +1,4 @@
-import {configured,auth,db,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
+import {configured,auth,db,app,DB_URL,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
 var $=function(i){return document.getElementById(i)};
 var DAY=86400000,KEEP=30*DAY,GAP=1500,MAXLIVE=150;
 var ROOMS=[
@@ -27,7 +27,8 @@ var CFG={
   'Messages are kept for 30 days, then they disappear.',
   'Commands: !help shows this list. !rules shows the rules. !tour starts the guided tour.',
   'The Security Bot mutes anyone who floods the chat. Each repeat mute is longer.',
-  'Coming soon: friends, direct chats, voice calls with screen share and game bots.'
+  'Friends: tap + Add friend. Share your friend code, or type a friend\'s code. When they accept, you can see when they are online and chat one to one.',
+  'Coming soon: voice calls with screen share and game bots.'
  ]
 };
 fetch('site-settings.json').then(function(r){return r.json()}).then(function(s){
@@ -38,6 +39,7 @@ fetch('site-settings.json').then(function(r){return r.json()}).then(function(s){
 var cs=null,me=null,isAdmin=false,room=null,unsub=null,liveLimit=30,live=[],bots={},lastSend=0,swept={},profs={},pinned=true,started=false;
 var GROUPS={},ALLG={},unsubG=null;
 var COMMS={},CHANS={},ALLC={},unsubCM=null,unsubCH={},pendingOpen=null;
+var FRIENDS={},REQS={},ALLD={},PRES={},presOff={},unsubF=null,unsubR=null,rt=null,dmReady={},friendsFirst=null;
 var LINK=/(https?:|www\.|:\/\/|\b[a-z0-9-]+\.(com|net|org|in|io|gg|tv|me|ly|co|xyz|ru|cn|info|app|site|link|club)\b)/i;
 
 function show(which){$('gate').hidden=which!=='gate';$('blocked').hidden=which!=='blocked';$('app').hidden=which!=='app'}
@@ -63,7 +65,11 @@ function buildRooms(){
  });
  queueUnread();
 }
-function msgSeg(r){var m=/^c:([^:]+):(\d+)$/.exec(r);return m?['communities',m[1],'channels',m[2],'messages']:['groups',r,'messages']}
+function msgSeg(r){var m=/^c:([^:]+):(\d+)$/.exec(r);if(m)return ['communities',m[1],'channels',m[2],'messages'];if(isDM(r))return ['dms',r.slice(2),'messages'];return ['groups',r,'messages']}
+function isDM(r){return /^d:[A-Za-z0-9]+_[A-Za-z0-9]+$/.test(r||'')}
+function pairOf(a,b){return a<b?a+'_'+b:b+'_'+a}
+function dmOther(r){var p=r.slice(2).split('_');return p[0]===me.u.uid?p[1]:p[1]===me.u.uid?p[0]:null}
+function dmMine(r){return isDM(r)&&dmOther(r)!==null}
 function isChan(r){return /^c:[^:]+:\d+$/.test(r||'')}
 function chanInfo(r){
  var m=/^c:([^:]+):(\d+)$/.exec(r||'');if(!m)return null;
@@ -76,15 +82,17 @@ function openRoom(id){
  var r=ROOMS.filter(function(x){return x.id===id})[0],g=null;
  if(!r){g=grp(id);if(g)r={id:g.id,name:g.name,desc:g.role==='owner'?'Private group. You are the owner.':g.role==='member'?'Private group. Only members can read and write here.':'Private group (owner view). You are not a member.'}}
  if(!r){var ci=chanInfo(id);if(ci)r={id:id,name:'# '+ci.name,desc:'A group in the community "'+ci.comm.name+'". Everyone in the community can read and write here.'}}
+ if(!r&&isDM(id)){var dd=dmDesc(id);if(dd)r={id:id,name:dd.name,desc:dd.desc}}
  if(!r)r=ROOMS[0];
  if(unsub){unsub();unsub=null}
  room=r.id;liveLimit=30;live=[];pinned=true;
- try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]join=[^&]*/,'').replace(/^&/,'?')+'#'+(isOfficial(room)?room:isChan(room)?'c-'+room.split(':')[1]+'-'+room.split(':')[2]:'g-'+room))}catch(e){}
+ try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]join=[^&]*/,'').replace(/^&/,'?')+'#'+(isOfficial(room)?room:isChan(room)?'c-'+room.split(':')[1]+'-'+room.split(':')[2]:isDM(room)?'d-'+room.slice(2):'g-'+room))}catch(e){}
  $('rname').textContent=r.name;$('rdesc').textContent=r.desc;
- $('ginfo').hidden=isOfficial(room);
+ $('ginfo').hidden=isOfficial(room)||(isDM(room)&&!dmMine(room));$('ginfo').textContent=isDM(room)?'Friend options':'Group info';
  document.querySelectorAll('.roombtn').forEach(function(b){var on=b.dataset.id===room;b.setAttribute('aria-pressed',String(on));if(on&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}});
  if(!started){started=true;if(!sessionStorage.getItem('bg-welcomed')){try{sessionStorage.setItem('bg-welcomed','1')}catch(e){}botSay('Help Bot','H','Welcome, '+me.p.name+'! Type !help to learn how the chat works, !rules to read the rules or !tour for a guided tour.')}}
  subscribe();render();
+ if(isDM(room))ensureDm(room);
  UNREAD[room]=0;setRead(room,Date.now());paintBadges();
 }
 
@@ -100,6 +108,7 @@ function allRoomIds(){
  var ids=ROOMS.map(function(r){return r.id});
  Object.keys(GROUPS).forEach(function(k){ids.push(k)});
  Object.keys(COMMS).forEach(function(cid){Object.keys(CHANS[cid]||{}).forEach(function(n){ids.push('c:'+cid+':'+n)})});
+ Object.keys(FRIENDS).forEach(function(f){ids.push('d:'+pairOf(me.u.uid,f))});
  return ids;
 }
 function markRead(){
@@ -254,6 +263,7 @@ function randCode(n){var a=new Uint8Array(n),o='';crypto.getRandomValues(a);for(
 function groupLink(gid,code){return location.href.split('#')[0].split('?')[0]+'?join='+gid+'~'+code}
 function addFresh(gid,name,role){GROUPS[gid]={id:gid,name:name,role:role,at:Date.now(),fresh:true};setTimeout(function(){if(GROUPS[gid])GROUPS[gid].fresh=false},6000)}
 function amOwnerHere(){
+ if(isDM(room))return false;
  if(isChan(room)){var c=COMMS[room.split(':')[1]];return !!c&&c.role==='owner'}
  var g=grp(room);return !!g&&g.role==='owner';
 }
@@ -280,6 +290,12 @@ function watchMyGroups(){
 }
 /* the group is gone, or I was removed from it */
 async function checkGone(gid){
+ if(isDM(gid)){
+  if(isAdmin&&!dmMine(gid)){$('msgs').appendChild(el('div','sysnote','Could not load messages.'));return}
+  var o=dmOther(gid);
+  if(o&&!FRIENDS[o]){toast('You are no longer friends with that member.');if(room===gid)openRoom('general');return}
+  $('msgs').appendChild(el('div','sysnote','Could not load messages. The database rules may not be published yet, or you are offline.'));return;
+ }
  if(isChan(gid))return checkGoneC(gid);
  try{
   var mem=await getDoc(doc(db,'groups',gid,'members',me.u.uid));
@@ -308,9 +324,10 @@ function twoStep(btn,label,sure,fn){
   setTimeout(function(){if(btn.dataset.sure){btn.dataset.sure='';btn.textContent=label}},4000);
  });
 }
-function copyText(t,input){
- function fallback(){input.focus();input.select();try{document.execCommand('copy');toast('Link copied.')}catch(e){toast('Press Ctrl+C to copy the link.')}}
- if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast('Link copied.')},fallback);else fallback();
+function copyText(t,input,what){
+ what=what||'Link';
+ function fallback(){input.focus();input.select();try{document.execCommand('copy');toast(what+' copied.')}catch(e){toast('Press Ctrl+C to copy the '+what.toLowerCase()+'.')}}
+ if(navigator.clipboard&&navigator.clipboard.writeText)navigator.clipboard.writeText(t).then(function(){toast(what+' copied.')},fallback);else fallback();
 }
 
 function newGroup(){
@@ -465,6 +482,11 @@ function buildAllGroups(){
   var b=el('button','roombtn',g.name);b.type='button';b.dataset.id=g.id;b.setAttribute('aria-pressed',String(g.id===room));
   b.addEventListener('click',function(){openRoom(g.id)});l.appendChild(b);
  });
+ Object.keys(ALLD).map(function(k){return ALLD[k]}).sort(function(a,b){return a.label.localeCompare(b.label)}).forEach(function(d){
+  if(dmMine('d:'+d.pair))return;
+  var b=el('button','roombtn','DM: '+d.label);b.type='button';b.dataset.id='d:'+d.pair;b.setAttribute('aria-pressed',String('d:'+d.pair===room));
+  b.addEventListener('click',function(){openRoom('d:'+d.pair)});l.appendChild(b);
+ });
  Object.keys(ALLC).map(function(k){return ALLC[k]}).sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(c){
   if(COMMS[c.id])return;
   var b=el('button','roombtn','Community: '+c.name);b.type='button';b.addEventListener('click',function(){communityInfo(c.id,false)});l.appendChild(b);
@@ -478,6 +500,13 @@ async function loadAllGroups(){
   sn.docs.forEach(function(d){var x=d.data();if(x.kind==='group')ALLG[d.id]={id:d.id,name:String(x.name||'Group'),role:'admin'}});
   var sc=await getDocs(query(collection(db,'communities'),limit(100)));
   sc.docs.forEach(function(d){var x=d.data();ALLC[d.id]={id:d.id,name:String(x.name||'Community'),role:'admin'}});
+  try{
+   var sd=await getDocs(query(collection(db,'dms'),limit(100)));
+   await Promise.all(sd.docs.map(async function(d){
+    var u=(d.data().uids||d.id.split('_')).slice(0,2),pa=await profile(u[0]),pb=await profile(u[1]);
+    ALLD[d.id]={pair:d.id,label:((pa&&pa.name)||'Member')+' and '+((pb&&pb.name)||'Member')};
+   }));
+  }catch(e){}
   btn.dataset.loaded='1';buildAllGroups();btn.textContent='Refresh all groups';
  }catch(e){toast('Could not load the group list.')}
  btn.disabled=false;
@@ -928,6 +957,257 @@ function wireComposer(){
  });
 }
 
+/* ---------- friends, online status and direct chats ----------
+   Friends are found by a short friend code. A friendship is two matching records in Firestore.
+   Online status uses the Realtime Database (only if "databaseURL" is in firebase-config.js).
+   A direct chat lives at dms/<smaller uid>_<bigger uid>/messages and works only while you are friends. */
+function fmtAgo(t){
+ var s=Math.max(0,Math.round((Date.now()-t)/1000));
+ if(s<60)return 'just now';
+ var m=Math.floor(s/60);if(m<60)return m+' min ago';
+ var h=Math.floor(m/60);if(h<24)return h+' h ago';
+ var d=Math.floor(h/24);
+ return d===1?'yesterday':d<30?d+' days ago':new Date(t).toLocaleDateString([],{day:'numeric',month:'short'});
+}
+function isOnline(f){return !!(PRES[f]&&PRES[f].online===true)}
+function statusText(f){
+ if(!rt)return '';
+ var p=PRES[f];
+ if(p&&p.online===true)return 'Online';
+ if(p&&typeof p.last==='number')return 'Last seen '+fmtAgo(p.last);
+ return 'Offline';
+}
+function dmDesc(id){
+ var o=dmOther(id);
+ if(o){var f=FRIENDS[o];if(!f)return null;var st=statusText(o);return {name:f.name,desc:(st?st+'. ':'')+'Private chat. Only you two can read it.'}}
+ if(isAdmin){var d=ALLD[id.slice(2)];return {name:'DM: '+(d&&d.label||'Direct chat'),desc:'Direct chat (owner view). You are not part of it.'}}
+ return null;
+}
+function buildFriendList(){
+ var l=$('friendlist');l.innerHTML='';
+ if(!me)return;
+ var arr=Object.keys(FRIENDS).map(function(k){return FRIENDS[k]}).sort(function(a,b){return (isOnline(b.uid)?1:0)-(isOnline(a.uid)?1:0)||a.name.localeCompare(b.name)});
+ arr.forEach(function(f){
+  var id='d:'+pairOf(me.u.uid,f.uid),on=isOnline(f.uid);
+  var b=el('button','roombtn friendbtn'+(on?' online':''));b.type='button';b.dataset.id=id;b.dataset.uid=f.uid;b.setAttribute('aria-pressed',String(id===room));
+  var fl=el('span','fl');fl.appendChild(el('span','fdot'));
+  var ft=el('span','ft');ft.appendChild(el('span','fname',f.name));
+  var sub=statusText(f.uid);if(sub)ft.appendChild(el('span','fsub',sub));
+  fl.appendChild(ft);b.appendChild(fl);
+  b.addEventListener('click',function(){openRoom(id)});
+  l.appendChild(b);
+ });
+ $('nofriends').hidden=arr.length>0;
+ queueUnread();
+}
+var friendsQueued=null;
+function queueFriends(){
+ if(friendsQueued)return;
+ friendsQueued=setTimeout(function(){
+  friendsQueued=null;buildFriendList();
+  if(room&&isDM(room)&&dmMine(room)){var d=dmDesc(room);if(d)$('rdesc').textContent=d.desc}
+ },200);
+}
+function watchPres(f){
+ if(!rt||presOff[f])return;
+ presOff[f]=rt.m.onValue(rt.m.ref(rt.db,'presence/'+f),function(s){PRES[f]=s.val();queueFriends()},function(){});
+}
+function unwatchPres(f){if(presOff[f]){try{presOff[f]()}catch(e){}delete presOff[f]}delete PRES[f]}
+async function startPresence(){
+ if(!DB_URL||rt||!me)return;
+ try{
+  var m=await import('https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js');
+  var rdb=m.getDatabase(app,DB_URL);
+  try{m.goOnline(rdb)}catch(e){}
+  var mine=m.ref(rdb,'presence/'+me.u.uid);
+  var r={m:m,db:rdb,mine:mine,connOff:null,idle:null,off:false};
+  r.connOff=m.onValue(m.ref(rdb,'.info/connected'),function(s){
+   if(s.val()!==true)return;
+   m.onDisconnect(mine).set({online:false,last:m.serverTimestamp()}).then(function(){return m.set(mine,{online:true,last:m.serverTimestamp()})}).catch(function(){});
+  });
+  rt=r;
+  Object.keys(FRIENDS).forEach(watchPres);
+  buildFriendList();
+ }catch(e){rt=null}
+}
+/* a tab left in the background for 10 minutes lets go of its connection (the free plan has a limit) */
+document.addEventListener('visibilitychange',function(){
+ if(!rt)return;
+ if(document.visibilityState==='hidden'){
+  rt.idle=setTimeout(function(){
+   if(!rt)return;rt.off=true;
+   rt.m.set(rt.mine,{online:false,last:rt.m.serverTimestamp()}).catch(function(){}).then(function(){if(rt&&rt.off)try{rt.m.goOffline(rt.db)}catch(e){}});
+  },600000);
+ }else{
+  if(rt.idle){clearTimeout(rt.idle);rt.idle=null}
+  if(rt.off){rt.off=false;try{rt.m.goOnline(rt.db)}catch(e){}}
+ }
+});
+function stopPresence(){
+ Object.keys(presOff).forEach(unwatchPres);PRES={};
+ var r=rt;rt=null;if(!r)return;
+ try{if(r.connOff)r.connOff();if(r.idle)clearTimeout(r.idle)}catch(e){}
+ r.m.set(r.mine,{online:false,last:r.m.serverTimestamp()}).catch(function(){}).then(function(){try{r.m.goOffline(r.db)}catch(e){}});
+}
+function watchFriends(){
+ if(unsubF){unsubF();unsubF=null}
+ friendsFirst=new Promise(function(res){
+  var first=true;
+  function done(){if(first){first=false;res()}}
+  unsubF=onSnapshot(collection(db,'users',me.u.uid,'friends'),async function(s){
+   var seen={};
+   await Promise.all(s.docs.map(async function(d){
+    seen[d.id]=1;
+    if(FRIENDS[d.id])return;
+    FRIENDS[d.id]={uid:d.id,name:'Friend'};
+    var p=await profile(d.id);if(p&&FRIENDS[d.id])FRIENDS[d.id].name=String(p.name||'Friend');
+    watchPres(d.id);
+   }));
+   Object.keys(FRIENDS).forEach(function(k){
+    if(seen[k])return;
+    delete FRIENDS[k];unwatchPres(k);
+    if(room==='d:'+pairOf(me.u.uid,k)){toast('You are no longer friends with that member.');openRoom('general')}
+   });
+   buildFriendList();done();
+  },done);
+ });
+}
+function paintReqBadge(){
+ var b=$('addfriend'),n=Object.keys(REQS).length,old=b.querySelector('.ubadge');
+ if(n>0){if(!old){old=el('span','ubadge','');b.appendChild(old)}old.textContent=String(n);old.setAttribute('aria-label',n+' friend requests')}
+ else if(old)old.remove();
+}
+function watchRequests(){
+ if(unsubR){unsubR();unsubR=null}
+ unsubR=onSnapshot(collection(db,'users',me.u.uid,'requests'),function(s){
+  REQS={};
+  s.docs.forEach(function(d){var x=d.data({serverTimestamps:'estimate'});REQS[d.id]={uid:d.id,name:String(x.name||'Player'),avatar:x.avatar}});
+  paintReqBadge();if(reqRefresh)reqRefresh();
+ },function(){});
+}
+function stopFriends(){
+ if(unsubF){unsubF();unsubF=null}if(unsubR){unsubR();unsubR=null}
+ FRIENDS={};REQS={};ALLD={};dmReady={};myCode=null;friendsFirst=null;reqRefresh=null;
+ stopPresence();
+ if($('friendlist'))$('friendlist').innerHTML='';
+ if($('addfriend'))paintReqBadge();
+}
+var myCode=null,reqRefresh=null;
+async function ensureFriendCode(){
+ if(myCode)return myCode;
+ var ref=doc(db,'users',me.u.uid,'meta','friendcode');
+ var sn=await getDoc(ref);
+ if(sn.exists()){myCode=String(sn.data().code||'');return myCode}
+ var AL='ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+ for(var i=0;i<4;i++){
+  var a=new Uint8Array(8),c='';crypto.getRandomValues(a);
+  for(var j=0;j<8;j++)c+=AL.charAt(a[j]%AL.length);
+  try{var b=writeBatch(db);b.set(doc(db,'friendCodes',c),{uid:me.u.uid});b.set(ref,{code:c});await b.commit();myCode=c;return c}catch(e){}
+ }
+ throw new Error('code');
+}
+async function acceptReq(fid){
+ var b=writeBatch(db),u=me.u.uid;
+ b.set(doc(db,'users',u,'friends',fid),{since:serverTimestamp()});
+ b.set(doc(db,'users',fid,'friends',u),{since:serverTimestamp()});
+ b.delete(doc(db,'users',u,'requests',fid));
+ b.delete(doc(db,'users',fid,'requests',u));
+ await b.commit();
+}
+async function sendRequest(raw){
+ var code=String(raw||'').toUpperCase().replace(/[^A-Z2-9]/g,'');
+ if(code.length!==8)return 'A friend code has 8 letters and numbers.';
+ try{
+  var cd=await getDoc(doc(db,'friendCodes',code));
+  if(!cd.exists())return 'No member has that code. Check it and try again.';
+  var tid=cd.data().uid;
+  if(tid===me.u.uid)return 'That is your own code. Send it to a friend instead.';
+  if(FRIENDS[tid])return 'You are already friends.';
+  if(REQS[tid]){await acceptReq(tid);return 'They had already asked you, so you are now friends.'}
+  var ex=await getDoc(doc(db,'users',tid,'requests',me.u.uid));
+  if(ex.exists())return 'You already sent that member a request. Wait for them to accept.';
+  await setDoc(doc(db,'users',tid,'requests',me.u.uid),{name:me.p.name,avatar:me.p.avatar,createdAt:serverTimestamp()});
+  var p=await profile(tid);
+  return 'Request sent to '+((p&&p.name)||'that member')+'. You will see them in your list when they accept.';
+ }catch(e){return 'Could not send the request. Check your connection and that the latest rules are published.'}
+}
+function addFriendModal(){
+ var close=modal(function(box,close){
+  box.appendChild(el('div','eyebrow','Friends'));
+  var h=el('div','disp','Add a friend');h.style.fontSize='36px';h.style.lineHeight='1';box.appendChild(h);
+  box.appendChild(el('div','note','Send your code to a friend. When they type it here, you get a request and can accept it.'));
+  box.appendChild(el('div','eyebrow','My friend code'));
+  var big=el('div','bigcode','...');box.appendChild(big);
+  var hid=el('input','sr');hid.type='text';hid.setAttribute('aria-hidden','true');hid.tabIndex=-1;box.appendChild(hid);
+  var cp=el('button','btn btn-ghost','Copy my code');cp.type='button';cp.disabled=true;box.appendChild(cp);
+  ensureFriendCode().then(function(c){big.textContent=c;hid.value=c;cp.disabled=false;cp.addEventListener('click',function(){copyText(c,hid,'Code')})})
+   .catch(function(){big.textContent='Not ready';box.appendChild(el('div','note','Could not make your code. Check that the latest database rules are published.'))});
+  box.appendChild(el('div','eyebrow','Type a friend\'s code'));
+  var row=el('div','codebox');
+  var inp=el('input');inp.type='text';inp.id='fcode';inp.maxLength=9;inp.placeholder='ABCD2345';inp.autocomplete='off';inp.setAttribute('autocapitalize','characters');
+  var go=el('button','btn','Send request');go.type='button';row.appendChild(inp);row.appendChild(go);box.appendChild(row);
+  var msg=el('div','note','');msg.setAttribute('aria-live','polite');box.appendChild(msg);
+  async function send_(){
+   go.disabled=true;msg.textContent='Sending...';
+   msg.textContent=await sendRequest(inp.value);go.disabled=false;
+   if(/^Request sent|^They had|^You are now/.test(msg.textContent))inp.value='';
+  }
+  go.addEventListener('click',send_);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();send_()}});
+  var rh=el('div','eyebrow','Friend requests');box.appendChild(rh);
+  var rl=el('div','');box.appendChild(rl);
+  function paintReqs(){
+   rl.innerHTML='';
+   var ids=Object.keys(REQS);
+   if(!ids.length){rl.appendChild(el('div','note','No requests right now.'));return}
+   ids.forEach(function(id){
+    var r=REQS[id],row=el('div','reqrow');
+    var av=el('span','av');paintAvatar(av,{name:r.name,avatar:r.avatar==='img'?'av:0':r.avatar},34);
+    if(r.avatar==='img')profile(id).then(function(p){if(p&&p.avatar==='img')paintAvatar(av,p,34)});
+    row.appendChild(av);row.appendChild(el('span','rn',r.name));
+    var ok=el('button','btn','Accept');ok.type='button';ok.style.minHeight='38px';ok.style.padding='0 14px';
+    var no=el('button','btn btn-ghost','Decline');no.type='button';no.style.minHeight='38px';no.style.padding='0 14px';
+    ok.addEventListener('click',async function(){ok.disabled=no.disabled=true;try{await acceptReq(id);toast('You and '+r.name+' are now friends.')}catch(e){ok.disabled=no.disabled=false;toast('Could not accept. Try again.')}});
+    no.addEventListener('click',function(){ok.disabled=no.disabled=true;deleteDoc(doc(db,'users',me.u.uid,'requests',id)).catch(function(){toast('Could not decline. Try again.')})});
+    row.appendChild(ok);row.appendChild(no);rl.appendChild(row);
+   });
+  }
+  paintReqs();reqRefresh=paintReqs;
+  var done=el('button','btn btn-ghost','Close');done.type='button';done.addEventListener('click',close);box.appendChild(done);
+  setTimeout(function(){inp.focus()},50);
+ });
+ var t=setInterval(function(){if(!document.querySelector('.modalback')){clearInterval(t);reqRefresh=null}},800);
+ return close;
+}
+function friendInfo(r){
+ var o=dmOther(r);if(!o||!FRIENDS[o])return;
+ var f=FRIENDS[o];
+ modal(function(box,close){
+  box.appendChild(el('div','eyebrow','Friend'));
+  var h=el('div','disp',f.name);h.style.fontSize='36px';h.style.lineHeight='1';box.appendChild(h);
+  var st=statusText(o);if(st)box.appendChild(el('div','note',st));
+  box.appendChild(el('div','note','Only you two can read this chat. Messages are deleted after 30 days.'));
+  var un=el('button','btn btn-dim','Remove friend');un.type='button';box.appendChild(un);
+  twoStep(un,'Remove friend','Sure? Remove them',async function(){
+   try{
+    var b=writeBatch(db);
+    b.delete(doc(db,'users',me.u.uid,'friends',o));b.delete(doc(db,'users',o,'friends',me.u.uid));
+    await b.commit();close();toast('You are no longer friends with '+f.name+'.');
+   }catch(e){toast('Could not remove this friend. Try again.')}
+  });
+  var done=el('button','btn btn-ghost','Close');done.type='button';done.addEventListener('click',close);box.appendChild(done);
+ });
+}
+async function ensureDm(r){
+ if(!dmMine(r)||dmReady[r])return;
+ dmReady[r]=1;
+ var pair=r.slice(2);
+ try{
+  var sn=await getDoc(doc(db,'dms',pair));
+  if(!sn.exists())await setDoc(doc(db,'dms',pair),{uids:pair.split('_'),createdAt:serverTimestamp()});
+ }catch(e){}
+}
+
 /* ---------- owner actions ---------- */
 async function blockUser(uid,name){
  try{
@@ -943,7 +1223,7 @@ if(!configured){show('gate');$('gatemsg').textContent='Sign-in is not set up yet
 else{
  wireHeader(async function(u,p){
   if(unsub){unsub();unsub=null}
-  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();UNREAD={};countedAt={};show('gate');return}
+  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();stopFriends();UNREAD={};countedAt={};show('gate');return}
   me={u:u,p:p};
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
@@ -957,19 +1237,23 @@ else{
   if(!$('roomlist').children.length){buildRooms();wireComposer();
    $('msgs').addEventListener('scroll',function(){var m=$('msgs');pinned=m.scrollHeight-m.scrollTop-m.clientHeight<80});
    $('newgroup').addEventListener('click',newGroup);
-   $('ginfo').addEventListener('click',function(){if(isChan(room)){communityInfo(room.split(':')[1],false)}else groupInfo(false)});
+   $('ginfo').addEventListener('click',function(){if(isDM(room)){friendInfo(room)}else if(isChan(room)){communityInfo(room.split(':')[1],false)}else groupInfo(false)});
    $('newcomm').addEventListener('click',newCommunity);
+   $('addfriend').addEventListener('click',addFriendModal);
+   setInterval(function(){if(me&&document.visibilityState==='visible'&&rt)buildFriendList()},60000);
    $('allgroups').addEventListener('click',loadAllGroups)}
   $('allgroups').hidden=!isAdmin;
-  watchMyGroups();watchMyCommunities();startUnread();
+  watchMyGroups();watchMyCommunities();watchFriends();watchRequests();startPresence();startUnread();
   status();
-  var want=(location.hash||'').slice(1);if(want.indexOf('g-')===0)want=want.slice(2);
+  var want=(location.hash||'').slice(1);if(want.indexOf('g-')===0)want=want.slice(2);if(want.indexOf('d-')===0)want='d:'+want.slice(2);
   var cmatch=/^c-(.+)-(\d+)$/.exec(want);if(cmatch)want='c:'+cmatch[1]+':'+cmatch[2];
   var joined=await handleInvite()||await handleInviteC();
   if(!joined){
    if(isChan(want)&&!chanInfo(want)){
     try{var cc=want.split(':'),mc_=await getDoc(doc(db,'users',u.uid,'mycommunities',cc[1])),ch_=await getDoc(doc(db,'communities',cc[1],'channels',cc[2]));
      if(mc_.exists()&&ch_.exists()){var xc=mc_.data();addFreshC(cc[1],String(xc.name||'Community'),xc.role==='owner'?'owner':'member');CHANS[cc[1]]=CHANS[cc[1]]||{};CHANS[cc[1]][cc[2]]={n:+cc[2],name:String(ch_.data().name||'Group')};watchChannels(cc[1]);buildCommList()}}catch(e){}
+   }else if(isDM(want)){
+    try{await Promise.race([friendsFirst,new Promise(function(r){setTimeout(r,3000)})])}catch(e){}
    }else if(want&&!isOfficial(want)&&!isChan(want)&&!grp(want)){
     /* a group link from a bookmark: wait for my group list to arrive */
     try{var mm=await getDoc(doc(db,'users',u.uid,'mygroups',want));if(mm.exists()){var x=mm.data();addFresh(want,String(x.name||'Group'),x.role==='owner'?'owner':'member')}}catch(e){}
