@@ -1,5 +1,5 @@
 {
-  "updated": "2026-12-28T13:26:05.134Z",
+  "updated": "2026-12-28T16:03:20.603Z",
   "videos": [
     {
       "id": "iqj7IwLejk8",
@@ -27,7 +27,7 @@
       "thumb": "https://i.ytimg.com/vi/52w9ngSV-6o/maxresdefault.jpg",
       "url": "https://www.youtube.com/shorts/52w9ngSV-6o",
       "published": "2026-12-21T15:00:27Z",
-      "isNew": true,
+      "isNew": false,
       "game": "Arena Breakout",
       "isShort": true
     },
