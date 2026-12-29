@@ -7,7 +7,7 @@ function ss(k,v){try{if(v===undefined)return sessionStorage.getItem(k);if(v===nu
 function el(tag,cls,text){var e=d.createElement(tag);if(cls)e.className=cls;if(text!=null)e.textContent=text;return e}
 
 var PAGE=(location.pathname.split('/').pop()||'index.html').replace(/\.html$/,'')||'index';
-var URLS={index:'index.html',chat:'chat.html',account:'account.html',profile:'profile.html',owner:'owner.html'};
+var URLS={index:'index.html',chat:'chat.html',store:'store.html',account:'account.html',profile:'profile.html',owner:'owner.html'};
 var ON_INDEX=PAGE==='index';
 function link(page,hash){return (page==='index'&&ON_INDEX)?(hash||'#home'):URLS[page]+(hash||'')}
 
@@ -17,7 +17,7 @@ var TABS=[
  {k:'feed',  label:'Feed',   page:'index', hash:'#feed',    icon:'M4 5h16v11H4zM8 20h8M12 16v4M10 8l5 2.5-5 2.5z'},
  {k:'chat',  label:'Chat',   page:'chat',  hash:'',         icon:'M4 4h16v12H9l-5 4z'},
  {k:'rewards',label:'Rewards',page:'index',hash:'#rewards', icon:'M12 3l2.7 5.6 6.1.9-4.4 4.3 1 6.1L12 17l-5.4 2.9 1-6.1L3.2 9.5l6.1-.9z'},
- {k:'store', label:'Store',  page:'index', hash:'#store',   icon:'M4 7h16l-1.5 13h-13zM8 7a4 4 0 018 0'},
+ {k:'store', label:'Store',  page:'store', hash:'',   icon:'M4 7h16l-1.5 13h-13zM8 7a4 4 0 018 0'},
  {k:'me',    label:'Me',     page:'account',hash:'',        icon:'M12 12a4.5 4.5 0 100-9 4.5 4.5 0 000 9zM4 21a8 8 0 0116 0z'}
 ];
 var HERE={account:'My account',profile:'My profile',owner:'Owner panel'};
@@ -31,7 +31,7 @@ function setCurrent(k){
   else if(/#feed$/.test(h))key='feed';
   else if(/#community$/.test(h))key='community';
   else if(/#rewards$/.test(h))key='rewards';
-  else if(/#store$/.test(h))key='store';
+  else if(/store\.html$/.test(h)||/#store$/.test(h))key='store';
   var on=key&&key===k;
   a.classList.toggle('on',!!on);
   if(on)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current');
@@ -43,6 +43,7 @@ function setCurrent(k){
 }
 function pageKey(){
  if(PAGE==='chat')return 'chat';
+ if(PAGE==='store')return 'store';
  if(PAGE==='account'||PAGE==='profile'||PAGE==='owner')return 'me';
  return 'home';
 }
@@ -69,6 +70,8 @@ function spy(){
  function calc(){
   var y=window.innerHeight*0.35,best='home';
   secs.forEach(function(s){var r=s.getBoundingClientRect();if(r.top<=y)best=s.id});
+  /* at the very bottom of the page the last section wins, even when it is too short to reach the line */
+  if(secs.length&&window.innerHeight+window.scrollY>=d.documentElement.scrollHeight-4)best=secs[secs.length-1].id;
   if(best!==current)setCurrent(best);
  }
  var t=0;window.addEventListener('scroll',function(){if(t)return;t=requestAnimationFrame(function(){t=0;calc()})},{passive:true});
@@ -84,8 +87,8 @@ var STEPS=[
  {auth:true,page:'index',sel:['.umenu','#authBtn'],title:'Your account',text:'Sign in with Google to join. You must be 18 or older and only your name and picture are kept. After signing in, this button opens My account, My profile and Sign out.'},
  {page:'index',sel:['#themeBtn'],title:'Your colour',text:'Pick any of 15 colour themes. Buttons and glows change to match. It is saved on this device.'},
  {page:'index',sel:['#feed .wrap'],title:'Live feed',text:'The newest videos and Shorts from the channel. Tap a game name to filter, then tap a video to watch it on YouTube.'},
- {page:'index',sel:['#rewards .wrap'],title:'Rewards and points',text:'You will earn points for being active, and your points total shows on My account. Points are coming soon, so they are not switched on yet.',soon:true},
- {page:'index',sel:['#store .wrap'],title:'Store',text:'Spend points on stickers, emoji packs and wallpapers. Everything you buy stays on your account and cannot be passed to anyone else. The store is coming soon.',soon:true},
+ {page:'index',sel:['#rewards .wrap'],title:'Rewards and points',text:'Press Check in once a day for 10 points. Every chat message in the public rooms gives 2 points, up to 20 points a day. Your points and level show here and on My account. Points cannot be given to anyone else.'},
+ {page:'index',sel:['#store .wrap'],title:'Store',text:'Spend points on stickers, emoji packs and wallpapers. Open the store, pick an item, and confirm. What you buy stays on your account, shows under My items, and cannot be passed to anyone else.'},
  {auth:true,page:'chat',sel:['#roomlist','#gate'],title:'Chat rooms',text:'Pick a room on the left: general, squad-finder or clips. Sign in first if you cannot see the rooms. Messages are deleted after 30 days.'},
  {auth:true,page:'chat',sel:['#newgroup','#gate'],title:'Groups and communities',text:'Tap New group for a private group with friends. Tap New community for a bigger home with up to 20 groups inside it and any number of people. Both are locked: only people you send the invite link to can join, and you can reset the link any time.'},
  {auth:true,page:'chat',sel:['#addfriend','#gate'],title:'Friends',text:'Tap Add friend. Copy your friend code and send it to a friend, or type theirs. When they accept, you can see who is online and when they were last seen, and you can chat one to one. Friends are listed on the left.'},

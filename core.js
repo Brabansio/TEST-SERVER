@@ -1,13 +1,12 @@
 import {FIREBASE_CONFIG as C} from './firebase-config.js';
 import {initializeApp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js';
 import {getAuth,GoogleAuthProvider,signInWithPopup,signOut,onAuthStateChanged,deleteUser,reauthenticateWithPopup} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js';
-import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,getCountFromServer} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
+import {getFirestore,doc,getDoc,setDoc,updateDoc,deleteDoc,serverTimestamp,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp} from 'https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js';
 
 export const configured=!!(C&&C.apiKey&&C.projectId);
-export var auth=null,db=null,app=null;
-export const DB_URL=(C&&C.databaseURL)||'';
-if(configured){app=initializeApp(C);auth=getAuth(app);db=getFirestore(app)}
-export {doc,getDoc,setDoc,updateDoc,deleteDoc,deleteUser,reauthenticateWithPopup,GoogleAuthProvider,serverTimestamp,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,getCountFromServer};
+export var auth=null,db=null;
+if(configured){var app=initializeApp(C);auth=getAuth(app);db=getFirestore(app)}
+export {doc,getDoc,setDoc,updateDoc,deleteDoc,deleteUser,reauthenticateWithPopup,GoogleAuthProvider,serverTimestamp,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp};
 
 export const AVATARS=[['#e11d2e','#5c0a12'],['#ffd21f','#8a6a00'],['#6a6a76','#26262b'],['#2f5bea','#0b1a5c'],['#1f9d55','#0b3d22'],['#8b3dd9','#2b0b4d']];
 

@@ -20,7 +20,7 @@
   <div class="wrap">
     <a href="#home" class="logo disp">Brilliant <span>Gaming</span></a>
     <nav aria-label="Main">
-      <a href="#feed">Live feed</a><a href="#community">Community</a><a href="chat.html">Chat</a><a href="#rewards">Rewards</a><a href="#store">Store</a>
+      <a href="#feed">Live feed</a><a href="#community">Community</a><a href="chat.html">Chat</a><a href="#rewards">Rewards</a><a href="store.html">Store</a>
     </nav>
     <div class="tools">
       <button class="themebtn" id="themeBtn" aria-label="Choose color theme" aria-expanded="false"><i></i></button>
@@ -92,10 +92,10 @@
   <div class="wrap">
     <h2 class="disp">Rewards</h2>
     <div class="two" style="grid-template-columns:1fr 1.2fr">
-      <div class="widget points reveal"><div class="eyebrow" style="color:#000">Your points (sample)</div><span class="disp"><span class="count" style="--n:120"></span></span><div class="meter"><i></i></div><div>Squad level. 180 points to Elite.</div></div>
+      <div class="widget points reveal"><div class="eyebrow" style="color:#000">Your points</div><span class="disp" id="rwPts">0</span><div class="meter"><i id="rwBar" style="width:0%"></i></div><div id="rwLevel">Sign in to start earning points.</div></div>
       <div class="glass missions">
-        <div class="mission"><div><b>Daily check-in <span class="plus">+10</span></b><small>Once a day.</small></div><button class="btn">Check in</button></div>
-        <div class="mission"><div><b>Chat <span class="plus">+2</span></b><small>Per message, 20 points a day.</small></div><a class="btn btn-dim" href="#community">Open chat</a></div>
+        <div class="mission"><div><b>Daily check-in <span class="plus">+10</span></b><small id="rwCheckNote">Once a day. Resets at midnight India time.</small></div><button class="btn" id="rwCheck" type="button">Sign in</button></div>
+        <div class="mission"><div><b>Chat <span class="plus">+2</span></b><small id="rwChatNote">Per message in #general, #squad-finder and #clips. 20 points a day.</small></div><a class="btn btn-dim" href="chat.html">Open chat</a></div>
         <div class="mission"><div><b>Giveaway bonus <span class="plus">+?</span></b><small>Points from me during giveaways.</small></div><span class="chip">Watch the channel</span></div>
       </div>
     </div>
@@ -105,11 +105,8 @@
 <section id="store" class="panel" data-bg="store">
   <div class="wrap">
     <h2 class="disp">Store</h2>
-    <div class="sgrid">
-      <div class="glass item"><div class="art"><div class="hex disp">GG</div></div><b>[Sticker name]</b><span class="widget disp price">40 PTS</span></div>
-      <div class="glass item"><div class="art"><div class="hex disp" style="background:linear-gradient(135deg,var(--yellow),#6a5000)">AB</div></div><b>[Emoji pack name]</b><span class="widget disp price">50 PTS</span></div>
-      <div class="glass item"><div class="art"><div class="hex disp" style="background:linear-gradient(135deg,#fff,#444)">W</div></div><b>[Wallpaper name]</b><span class="widget disp price">150 PTS</span></div>
-    </div>
+    <div class="sgrid" id="storeGrid"><div class="empty">Loading the store...</div></div>
+    <div class="row2"><a class="btn" href="store.html">Open the store</a></div>
     <div class="note">Everything you earn or buy stays on your own account and cannot be transferred.</div>
   </div>
 </section>
@@ -120,6 +117,7 @@
 <script src="ui.js"></script>
 <script src="games.js"></script>
 <script type="module" src="auth.js"></script>
+<script type="module" src="rewards.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

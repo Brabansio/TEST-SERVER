@@ -1,4 +1,5 @@
 import {configured,auth,db,app,DB_URL,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
+import {ensureWallet,loadWallet,todayIST,chatToday,CHAT_MAX,CHAT_PTS} from './wallet.js';
 var $=function(i){return document.getElementById(i)};
 var DAY=86400000,KEEP=30*DAY,GAP=1500,MAXLIVE=150;
 var ROOMS=[
@@ -25,7 +26,8 @@ var CFG={
   'Your name and picture come from My account (top right menu).',
   'Delete your own message with the Delete button next to it.',
   'Messages are kept for 30 days, then they disappear.',
-  'Commands: !help shows this list. !rules shows the rules. !tour starts the guided tour.',
+  'Points: press Check in on the home page every day for 10 points, and earn 2 for each message in the public rooms (20 a day). Spend them in the Store. Type !points to see yours.',
+  'Commands: !help shows this list. !rules shows the rules. !points shows your points. !tour starts the guided tour.',
   'The Security Bot mutes anyone who floods the chat. Each repeat mute is longer.',
   'Friends: tap + Add friend. Share your friend code, or type a friend\'s code. When they accept, you can see when they are online and chat one to one.',
   'Coming soon: voice calls with screen share and game bots.'
@@ -893,6 +895,7 @@ function command(t){
  var c=t.split(/\s+/)[0].toLowerCase();
  if(c==='!help'){botSay('Help Bot','H',CFG.help)}
  else if(c==='!rules'||c==='!terms'){botSay('Rules Bot','R',CFG.rules.map(function(x,i){return (i+1)+'. '+x}))}
+ else if(c==='!points'){botSay('Help Bot','H',me.w?['You have '+me.w.points+' points.','Chat points today: '+chatToday(me.w)+' of '+CHAT_MAX+'. Each message in #general, #squad-finder or #clips gives '+CHAT_PTS+' points.','Press Check in on the home page once a day for 10 more. Spend points in the Store.']:'Your points are not available right now. The latest database rules may not be published yet.')}
  else if(c==='!tour'){if(window.BGTour){window.BGTour.start();return}botSay('Help Bot','H','The tour is not available on this page.')}
  else if(c==='!spamtest'&&isAdmin){spamTest();return}
  else botSay('Squad Bot','S','That bot or command is not ready yet. Type !help to see what works now.');
@@ -927,20 +930,38 @@ function sameState(a,b){
  if(!a||!b)return a===b;
  return ['lastAt','ws','lockAt','strikeAt'].every(function(k){return ms(a[k])===ms(b[k])})&&a.n===b.n&&a.strikes===b.strikes;
 }
-async function commit(t,p){
+/* Chat points: +2 for a message in a public room, up to 20 points a day.
+   The database only accepts the points together with the real new message in the same batch. */
+function canEarn(){
+ if(!me||!me.w||!isOfficial(room))return false;
+ return chatToday(me.w)+CHAT_PTS<=CHAT_MAX;
+}
+function pointsNote(){
+ if(!me||!me.w||!isOfficial(room))return '';
+ return ' Points today: '+chatToday(me.w)+' of '+CHAT_MAX+'.';
+}
+async function commit(t,p,earn){
  var u=me.u,pr=me.p;
  var b=writeBatch(db);
  b.set(doc(db,'chatState',u.uid),p.data);
  var m={uid:u.uid,name:pr.name,avatar:pr.avatar,text:t,createdAt:serverTimestamp()};
  if(isAdmin)m.badge='owner';
- b.set(doc(collection(db,...msgSeg(room))),m);
+ var mref=doc(collection(db,...msgSeg(room)));
+ b.set(mref,m);
+ var nw=null;
+ if(earn){
+  var day=todayIST(),n=chatToday(me.w);
+  nw=Object.assign({},me.w,{points:me.w.points+CHAT_PTS,lifetime:me.w.lifetime+CHAT_PTS,day:day,dayChat:n+CHAT_PTS,rid:room,mid:mref.id});
+  b.set(doc(db,'wallets',u.uid),nw);
+ }
  await b.commit();
+ if(nw)me.w=nw;
 }
 async function send(t){
  for(var i=0;i<2;i++){
-  var p=plan();
+  var p=plan(),earn=i===0&&canEarn();
   try{
-   await commit(t,p);applyLocal(p);
+   await commit(t,p,earn);applyLocal(p);status();
    if(p.kind==='trigger'){
     botSay('Security Bot','S','Slow down, '+me.p.name+'. You sent too many messages too fast, so you are muted for '+fmtLeft(lockSecs(cs.strikes)*1000)+'. Repeat offences are muted for longer.');
     pinned=true;render();status();
@@ -950,9 +971,10 @@ async function send(t){
    if(!(e&&e.code==='permission-denied')||i===1)throw e;
    var snap=await getDoc(doc(db,'chatState',me.u.uid));
    var fresh=snap.exists()?snap.data():null;
-   if(sameState(fresh,cs))throw e;
+   if(sameState(fresh,cs)&&!earn)throw e;
    cs=fresh;
    if(muteLeft()>0){status();throw e}
+   if(earn){try{var wf=await loadWallet(me.u.uid);if(wf)me.w=wf}catch(x){}}
   }
  }
 }
@@ -966,7 +988,7 @@ async function spamTest(){
 }
 function status(){
  var left=muteLeft();
- $('cstat').textContent=left>0?'Muted by Security Bot. You can write again in '+fmtLeft(left)+'.':'Be kind. No links. Type !rules to read the rules.';
+ $('cstat').textContent=left>0?'Muted by Security Bot. You can write again in '+fmtLeft(left)+'.':'Be kind. No links. Type !rules to read the rules.'+pointsNote();
 }
 function wireComposer(){
  setInterval(status,1000);
@@ -1259,6 +1281,7 @@ else{
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
   try{var st=await getDoc(doc(db,'chatState',u.uid));cs=st.exists()?st.data():null}catch(e){cs=null}
+  try{me.w=await ensureWallet(u.uid)}catch(e){me.w=null}
   if(isAdmin){
    $('rrole').hidden=false;
    var dd=document.querySelector('.udrop');

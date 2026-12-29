@@ -13,6 +13,7 @@ function label(e){
  if(e.type==='join')return 'New member: '+e.name;
  if(e.type==='ban')return 'Blocked: '+e.name;
  if(e.type==='unban')return 'Unblocked: '+e.name;
+ if(e.type==='grant')return 'Gave '+e.amount+' points to '+e.name;
  return e.type+': '+(e.name||'');
 }
 var evs=[],mutes=[],names={},unsub2=null,loadedAt=Date.now();
@@ -75,9 +76,78 @@ async function loadMembers(){
     });
     r.appendChild(b);
    }else r.appendChild(el('span','chip','You'));
+   var gp=el('button','mini','Give points');gp.type='button';
+   gp.addEventListener('click',function(){
+    gp.hidden=true;
+    var inp=el('input','');inp.type='number';inp.min='-5000';inp.max='5000';inp.value='50';inp.setAttribute('aria-label','Points to give');inp.style.width='84px';
+    var ok=el('button','mini','Give');ok.type='button';var no=el('button','mini','Cancel');no.type='button';
+    r.appendChild(inp);r.appendChild(ok);r.appendChild(no);
+    no.addEventListener('click',function(){inp.remove();ok.remove();no.remove();gp.hidden=false});
+    ok.addEventListener('click',async function(){
+     var n=Math.round(+inp.value);
+     if(!n||n<-5000||n>5000){toast('Enter a number between -5000 and 5000.');return}
+     ok.disabled=true;
+     try{await givePoints(uid,p.name,n);toast((n>0?'Gave ':'Took ')+Math.abs(n)+' points '+(n>0?'to ':'from ')+p.name+'.');inp.remove();ok.remove();no.remove();gp.hidden=false}
+     catch(e){ok.disabled=false;toast('Could not change points. Publish the latest database rules first.')}
+    });
+   });
+   r.appendChild(gp);
    box.appendChild(r);
   });
  }catch(e){box.innerHTML='';box.appendChild(el('div','empty','Could not load members.'))}
+}
+async function givePoints(uid,name,n){
+ var wr=doc(db,'wallets',uid),sn=await getDoc(wr);
+ var w=sn.exists()?sn.data():{points:0,lifetime:0,day:'',dayChat:0,lastCheckin:'',lastBuy:''};
+ var pts=Math.max(0,(w.points||0)+n);
+ var nw=Object.assign({},w,{points:pts,lifetime:Math.max(pts,(w.lifetime||0)+(n>0?n:0))});
+ var b=writeBatch(db);
+ b.set(wr,nw);
+ b.set(doc(collection(db,'users',uid,'ledger')),{kind:n>0?'grant':'fix',amount:n,note:'From the owner',at:serverTimestamp()});
+ b.set(doc(collection(db,'events')),{type:'grant',uid:uid,name:name,amount:n,by:me.uid,at:serverTimestamp()});
+ await b.commit();
+}
+/* ---------- store items ---------- */
+var FOLDER={sticker:'stickers',emoji:'emoji',wallpaper:'wallpapers'};
+async function loadItems(){
+ var box=$('itList');box.innerHTML='';
+ try{
+  var sn=await getDocs(collection(db,'store')),rows=[];
+  sn.forEach(function(d){var x=d.data();rows.push({id:d.id,x:x})});
+  rows.sort(function(a,b){return String(a.x.name).localeCompare(String(b.x.name))});
+  if(!rows.length){box.appendChild(el('div','empty','No items yet.'));return}
+  rows.forEach(function(r){
+   var row=el('div','frow'),x=r.x;
+   row.appendChild(el('span','ftext',x.name+'  ('+x.type+', '+x.price+' pts)'+(x.active?'':'  hidden')));
+   var pr=el('input','');pr.type='number';pr.min='0';pr.max='100000';pr.value=String(x.price);pr.setAttribute('aria-label','Price for '+x.name);pr.style.width='84px';
+   var sv=el('button','mini','Set price');sv.type='button';
+   sv.addEventListener('click',function(){saveItem(r.id,Object.assign({},x,{price:Math.round(+pr.value)}))});
+   var tg=el('button','mini',x.active?'Hide':'Show');tg.type='button';
+   tg.addEventListener('click',function(){saveItem(r.id,Object.assign({},x,{active:!x.active}))});
+   row.appendChild(pr);row.appendChild(sv);row.appendChild(tg);box.appendChild(row);
+  });
+ }catch(e){box.appendChild(el('div','empty','Could not load the items.'))}
+}
+async function saveItem(id,x){
+ var n=$('itNote');
+ try{
+  if(!(x.price>=0&&x.price<=100000))throw new Error('price');
+  await setDoc(doc(db,'store',id),{name:x.name,type:x.type,price:x.price,file:x.file,active:x.active,createdAt:x.createdAt||serverTimestamp()});
+  n.textContent='Saved.';loadItems();
+ }catch(e){n.textContent='Could not save. Check the price and that the latest database rules are published.'}
+}
+function addItem(){
+ var n=$('itNote'),name=$('itName').value.replace(/[<>]/g,'').trim(),type=$('itType').value,file=$('itFile').value.trim(),price=Math.round(+$('itPrice').value);
+ if(name.length<2||name.length>40){n.textContent='Give the item a name of 2 to 40 characters.';return}
+ if(!/^[a-z0-9-]+[.](png|jpg|jpeg|webp|gif)$/.test(file)){n.textContent='The file name must use lowercase letters, numbers and dashes, and end in .png, .jpg, .jpeg, .webp or .gif.';return}
+ if(!(price>=0&&price<=100000)){n.textContent='The price must be from 0 to 100000.';return}
+ var id=file.replace(/[.][a-z]+$/,'');
+ if(!/^[a-z0-9-]{2,40}$/.test(id)){n.textContent='The file name (without the ending) must be 2 to 40 characters.';return}
+ n.textContent='Saving...';
+ getDoc(doc(db,'store',id)).then(function(s){
+  if(s.exists()){n.textContent='An item with that file name already exists. Use a new file name, or change the old one in the list.';return}
+  return saveItem(id,{name:name,type:type,price:price,file:'store/'+FOLDER[type]+'/'+file,active:true}).then(function(){$('itName').value='';$('itFile').value=''});
+ }).catch(function(){n.textContent='Could not save.'});
 }
 async function setBlock(uid,name,block){
  try{
@@ -108,6 +178,8 @@ else wireHeader(async function(u,p){
  var ok=false;try{ok=(await getDoc(doc(db,'admins',u.uid))).exists()}catch(e){}
  if(!ok){$('gatemsg').textContent='This page is for the owner only.';return}
  me=u;$('gate').hidden=true;$('panel').hidden=false;
+ if(!$('itAdd').dataset.on){$('itAdd').dataset.on='1';$('itAdd').addEventListener('click',addItem)}
+ loadItems();
  startFeed();
  $('mkrooms').onclick=makeRooms;
  $('loadm').onclick=loadMembers;

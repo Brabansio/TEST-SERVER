@@ -11,7 +11,7 @@
 <body>
 <header class="top"><div class="wrap">
 <a href="index.html" class="logo disp">Brilliant <span>Gaming</span></a>
-<nav aria-label="Main"><a href="index.html#feed">Live feed</a><a href="index.html#community">Community</a><a href="chat.html">Chat</a><a href="index.html#rewards">Rewards</a><a href="index.html#store">Store</a></nav>
+<nav aria-label="Main"><a href="index.html#feed">Live feed</a><a href="index.html#community">Community</a><a href="chat.html">Chat</a><a href="index.html#rewards">Rewards</a><a href="store.html">Store</a></nav>
 <div class="tools"><button class="btn" id="authBtn" type="button">Sign in with Google</button></div>
 </div></header>
 <main class="pagebody panel" id="pg" data-bg="account"><div class="wrap">
@@ -37,8 +37,9 @@
   </div>
  </div>
  <div style="display:flex;flex-direction:column;gap:20px">
-  <div class="widget card"><div class="eyebrow" style="color:#000">Your points</div><span class="disp" style="font-size:80px;line-height:1.05">0</span><div class="note" style="color:#000">Points, rewards and the store open in Stage 5.</div></div>
-  <div class="glass card"><div class="eyebrow">Points history</div><div class="empty">Nothing yet.</div><div class="eyebrow" style="margin-top:8px">My items</div><div class="empty">Stickers, emoji packs and wallpapers you buy will appear here. They stay on this account only.</div></div>
+  <div class="widget card"><div class="eyebrow" style="color:#000">Your points</div><span class="disp" id="apts" style="font-size:80px;line-height:1.05">0</span><div class="meter"><i id="abar" style="width:0%"></i></div><div class="note" id="alevel" style="color:#000">Loading...</div></div>
+  <div class="glass card"><div class="eyebrow">Points history</div><div id="hist" class="hist"><div class="empty">Loading...</div></div><div class="note">Chat points are added up each day and not listed one by one.</div>
+   <div class="eyebrow" style="margin-top:8px">My items</div><div id="myitems" class="myitems"><div class="empty">Loading...</div></div><a class="btn btn-ghost" href="store.html" style="align-self:flex-start">Open the store</a></div>
  </div>
 </div></div>
 </div></main>
