@@ -94,6 +94,7 @@ function openRoom(id){
  subscribe();render();
  if(isDM(room))ensureDm(room);
  UNREAD[room]=0;setRead(room,Date.now());paintBadges();
+ syncWatchers();
 }
 
 /* ---------- unread counts ----------
@@ -149,11 +150,41 @@ async function refreshUnread(force){
  }));
  unreadBusy=false;paintBadges();
 }
+/* Live numbers: a tiny listener on the newest message of every room I am not looking at.
+   It costs one read per new message, so numbers appear the moment a message arrives.
+   At most 40 rooms are watched live; the rest still refresh every 3 minutes. */
+var WATCH={};
+function syncWatchers(){
+ if(!me)return;
+ var want=allRoomIds().filter(function(id){return id!==room}).slice(0,40),set={};
+ want.forEach(function(id){set[id]=1});
+ Object.keys(WATCH).forEach(function(id){if(!set[id]){WATCH[id].off();delete WATCH[id]}});
+ want.forEach(function(id){
+  if(WATCH[id])return;
+  var w={last:null,first:true,off:function(){}};
+  try{
+   w.off=onSnapshot(query(collection(db,...msgSeg(id)),orderBy('createdAt','desc'),limit(1)),function(sn){
+    var d=sn.docs[0];
+    if(w.first){w.first=false;w.last=d?d.id:null;return}
+    if(!d)return;
+    if(d.id===w.last)return;
+    w.last=d.id;
+    var x=d.data({serverTimestamps:'estimate'});
+    var t=x.createdAt&&x.createdAt.toMillis?x.createdAt.toMillis():Date.now();
+    if(!me||x.uid===me.u.uid||id===room)return;
+    var lr=getRead(id);if(lr!==null&&t<=lr)return;
+    UNREAD[id]=(UNREAD[id]||0)+1;paintBadges();
+   },function(){});
+  }catch(e){}
+  WATCH[id]=w;
+ });
+}
+function stopWatchers(){Object.keys(WATCH).forEach(function(id){try{WATCH[id].off()}catch(e){}});WATCH={}}
 var unreadQueued=null;
 function queueUnread(){
  paintBadges();
  if(unreadQueued)clearTimeout(unreadQueued);
- unreadQueued=setTimeout(function(){unreadQueued=null;refreshUnread(false)},900);
+ unreadQueued=setTimeout(function(){unreadQueued=null;syncWatchers();refreshUnread(false)},900);
 }
 function startUnread(){
  if(unreadTimer)return;
@@ -1223,7 +1254,7 @@ if(!configured){show('gate');$('gatemsg').textContent='Sign-in is not set up yet
 else{
  wireHeader(async function(u,p){
   if(unsub){unsub();unsub=null}
-  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();stopFriends();UNREAD={};countedAt={};show('gate');return}
+  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();stopFriends();stopWatchers();UNREAD={};countedAt={};show('gate');return}
   me={u:u,p:p};
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
