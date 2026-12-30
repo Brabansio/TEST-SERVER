@@ -35,10 +35,10 @@
   <button class="btn btn-ghost" id="newcomm" type="button">+ New community</button>
   <button class="btn btn-ghost" id="allgroups" type="button" hidden>All groups and communities (owner)</button>
   <div id="adminlist" class="roomlist"></div>
-  <div class="note glabel">Voice calls and screen share arrive in a later stage.</div>
+  <div class="note glabel">Calls: open a group or a friend chat and press Start call.</div>
  </aside>
  <section class="glass room" aria-label="Chat room">
-  <div class="rhead"><div><h2 class="disp" id="rname" style="margin:0"></h2><div class="note" id="rdesc"></div></div><div class="row2" style="flex-wrap:nowrap"><button class="btn btn-ghost" id="ginfo" type="button" hidden>Group info</button><span class="chip" id="rrole" hidden>Owner</span></div></div>
+  <div class="rhead"><div><h2 class="disp" id="rname" style="margin:0"></h2><div class="note" id="rdesc"></div></div><div class="row2" style="flex-wrap:nowrap"><button class="btn" id="callbtn" type="button" hidden>Start call</button><button class="btn btn-ghost" id="ginfo" type="button" hidden>Group info</button><span class="chip" id="rrole" hidden>Owner</span></div></div>
   <div class="msgs" id="msgs" role="log" aria-live="polite"></div>
   <form id="composer" class="composer" autocomplete="off">
    <label class="sr" for="text">Message</label>

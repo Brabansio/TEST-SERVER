@@ -1,5 +1,6 @@
 import {configured,auth,db,app,DB_URL,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
 import {ensureWallet,loadWallet,todayIST,chatToday,CHAT_MAX,CHAT_PTS} from './wallet.js';
+import {initCalls,setUser as callUser,setRoom as callRoom} from './call.js';
 var $=function(i){return document.getElementById(i)};
 var DAY=86400000,KEEP=30*DAY,GAP=1500,MAXLIVE=150;
 var ROOMS=[
@@ -30,12 +31,12 @@ var CFG={
   'Commands: !help shows this list. !rules shows the rules. !points shows your points. !tour starts the guided tour.',
   'The Security Bot mutes anyone who floods the chat. Each repeat mute is longer.',
   'Friends: tap + Add friend. Share your friend code, or type a friend\'s code. When they accept, you can see when they are online and chat one to one.',
-  'Coming soon: voice calls with screen share and game bots.'
+  'Calls: open a private group, a community group or a friend chat and press Start call. Up to 20 people can talk, and anyone in the call can share their screen. Nothing is recorded. Press Leave call to hang up. You can keep chatting during a call.',
+  'Coming soon: game bots.'
  ]
 };
 fetch('site-settings.json').then(function(r){return r.json()}).then(function(s){
  if(Array.isArray(s.rules)&&s.rules.length)CFG.rules=s.rules.map(String);
- if(Array.isArray(s.help)&&s.help.length)CFG.help=s.help.map(String);
 }).catch(function(){});
 
 var cs=null,me=null,isAdmin=false,room=null,unsub=null,liveLimit=30,live=[],bots={},lastSend=0,swept={},profs={},pinned=true,started=false;
@@ -69,6 +70,13 @@ function buildRooms(){
 }
 function msgSeg(r){var m=/^c:([^:]+):(\d+)$/.exec(r);if(m)return ['communities',m[1],'channels',m[2],'messages'];if(isDM(r))return ['dms',r.slice(2),'messages'];return ['groups',r,'messages']}
 function isDM(r){return /^d:[A-Za-z0-9]+_[A-Za-z0-9]+$/.test(r||'')}
+/* a call belongs to a private group, a community group or a friend chat. Public rooms have none. */
+function callIdOf(r){
+ if(!r||isOfficial(r))return null;
+ var m=/^c:([^:]+):(\d+)$/.exec(r);if(m)return 'c~'+m[1]+'~'+m[2];
+ if(isDM(r))return dmMine(r)?'d~'+r.slice(2):null;
+ return grp(r)?'g~'+r:null;
+}
 function pairOf(a,b){return a<b?a+'_'+b:b+'_'+a}
 function dmOther(r){var p=r.slice(2).split('_');return p[0]===me.u.uid?p[1]:p[1]===me.u.uid?p[0]:null}
 function dmMine(r){return isDM(r)&&dmOther(r)!==null}
@@ -90,6 +98,7 @@ function openRoom(id){
  room=r.id;liveLimit=30;live=[];pinned=true;
  try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]join=[^&]*/,'').replace(/^&/,'?')+'#'+(isOfficial(room)?room:isChan(room)?'c-'+room.split(':')[1]+'-'+room.split(':')[2]:isDM(room)?'d-'+room.slice(2):'g-'+room))}catch(e){}
  $('rname').textContent=r.name;$('rdesc').textContent=r.desc;
+ callRoom(room,callIdOf(room),r.name);
  $('ginfo').hidden=isOfficial(room)||(isDM(room)&&!dmMine(room));$('ginfo').textContent=isDM(room)?'Friend options':'Group info';
  document.querySelectorAll('.roombtn').forEach(function(b){var on=b.dataset.id===room;b.setAttribute('aria-pressed',String(on));if(on&&b.scrollIntoView)try{b.scrollIntoView({block:'nearest',inline:'center'})}catch(e){}});
  if(!started){started=true;if(!sessionStorage.getItem('bg-welcomed')){try{sessionStorage.setItem('bg-welcomed','1')}catch(e){}botSay('Help Bot','H','Welcome, '+me.p.name+'! Type !help to learn how the chat works, !rules to read the rules or !tour for a guided tour.')}}
@@ -1274,12 +1283,14 @@ async function blockUser(uid,name){
 /* ---------- start ---------- */
 if(!configured){show('gate');$('gatemsg').textContent='Sign-in is not set up yet. Add your Firebase keys in firebase-config.js.'}
 else{
+ initCalls({openRoom:function(id){openRoom(id)}});
  wireHeader(async function(u,p){
   if(unsub){unsub();unsub=null}
-  if(!u||!p){me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();stopFriends();stopWatchers();UNREAD={};countedAt={};show('gate');return}
+  if(!u||!p){callUser(null,null,false);me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();stopFriends();stopWatchers();UNREAD={};countedAt={};show('gate');return}
   me={u:u,p:p};
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
+  callUser(u,p,isAdmin);
   try{var st=await getDoc(doc(db,'chatState',u.uid));cs=st.exists()?st.data():null}catch(e){cs=null}
   try{me.w=await ensureWallet(u.uid)}catch(e){me.w=null}
   if(isAdmin){
