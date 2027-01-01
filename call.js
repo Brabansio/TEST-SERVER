@@ -4,7 +4,7 @@
    community group or friend chat. Screen share is live only. */
 import {configured,db,doc,getDoc,setDoc,deleteDoc,updateDoc,collection,query,where,onSnapshot,getDocs,serverTimestamp,toast,paintAvatar,loadProfile} from './core.js';
 
-var MAXP=20,STALE=270000,BEAT=60000,ICE_WAIT=4000;
+var MAXP=20,STALE=360000,BEAT=120000,ICE_WAIT=4000;
 var ICE=[{urls:['stun:stun.l.google.com:19302','stun:stun1.l.google.com:19302']}];
 var MAXV=8;
 var U=null,P0=null,ADMIN=false;            /* signed-in user, profile, owner flag */

@@ -18,25 +18,41 @@
 <div id="gate" class="glass card" style="max-width:520px"><div class="disp" style="font-size:40px;line-height:1">Members only</div><div id="gatemsg" class="empty">Sign in with Google to join the chat.</div><div class="note">You must be 18 or older.</div></div>
 <div id="blocked" class="glass card" style="max-width:520px" hidden><div class="disp" style="font-size:40px;line-height:1">You are blocked</div><div class="empty">The owner has blocked this account, so chat is switched off for it.</div></div>
 <div id="app" class="chatapp" hidden>
- <aside class="glass rooms" aria-label="Rooms and groups">
-  <div class="eyebrow glabel">Rooms</div>
-  <div id="roomlist" class="roomlist"></div>
-  <div class="eyebrow glabel">Friends</div>
-  <div id="friendlist" class="roomlist"></div>
-  <div class="note glabel" id="nofriends">No friends yet. Add one with their friend code.</div>
-  <button class="btn btn-ghost" id="addfriend" type="button">+ Add friend</button>
-  <div class="eyebrow glabel">My groups</div>
-  <div id="grouplist" class="roomlist"></div>
-  <div class="note glabel" id="nogroups">No groups yet. Make one for your friends.</div>
-  <button class="btn" id="newgroup" type="button">+ New group</button>
-  <div class="eyebrow glabel">My communities</div>
-  <div id="commlist" class="roomlist"></div>
-  <div class="note glabel" id="nocomms">No communities yet. A community holds up to 20 groups.</div>
-  <button class="btn btn-ghost" id="newcomm" type="button">+ New community</button>
-  <button class="btn btn-ghost" id="allgroups" type="button" hidden>All groups and communities (owner)</button>
-  <div id="adminlist" class="roomlist"></div>
-  <div class="note glabel">Calls: open a group or a friend chat and press Start call.</div>
+ <nav class="rail" id="rail" aria-label="Communities">
+  <button class="railbtn home" id="railhome" type="button" title="Home" aria-label="Home" aria-pressed="true"><span class="railico disp">BG</span></button>
+  <div class="raildiv" aria-hidden="true"></div>
+  <div class="raillist" id="raillist"></div>
+  <button class="railbtn add" id="newcomm" type="button" title="New community" aria-label="New community"><span class="railico">+</span></button>
+ </nav>
+ <aside class="glass rooms panelcol" id="panel" aria-label="Rooms and groups">
+  <div id="panhome" class="panbody">
+   <div class="phead"><div class="disp ptitle">Home</div></div>
+   <div class="eyebrow glabel">Rooms</div>
+   <div id="roomlist" class="roomlist"></div>
+   <div class="eyebrow glabel">Friends</div>
+   <div id="friendlist" class="roomlist"></div>
+   <div class="note glabel" id="nofriends">No friends yet. Add one with their friend code.</div>
+   <button class="btn btn-ghost" id="addfriend" type="button">+ Add friend</button>
+   <div class="eyebrow glabel">My groups</div>
+   <div id="grouplist" class="roomlist"></div>
+   <div class="note glabel" id="nogroups">No groups yet. Make one for your friends.</div>
+   <button class="btn" id="newgroup" type="button">+ New group</button>
+   <div class="eyebrow glabel" id="adminlabel" hidden>Everyone else's chats (owner)</div>
+   <div id="adminlist" class="roomlist"></div>
+  </div>
+  <div id="pancomm" class="panbody" hidden>
+   <div class="phead">
+    <span class="cico" id="pcico"></span>
+    <div class="disp ptitle" id="pctitle"></div>
+    <button class="mini" id="pcinfo" type="button">Info</button>
+   </div>
+   <div class="eyebrow glabel">Groups</div>
+   <div id="pcgroups" class="roomlist"></div>
+   <div class="note glabel" id="pcnone">No groups yet.</div>
+   <button class="btn btn-ghost" id="pcadd" type="button" hidden>+ Add group</button>
+  </div>
  </aside>
+ <div id="calltoasts" class="calltoasts" aria-live="polite"></div>
  <section class="glass room" aria-label="Chat room">
   <div class="rhead"><div><h2 class="disp" id="rname" style="margin:0"></h2><div class="note" id="rdesc"></div></div><div class="row2" style="flex-wrap:nowrap"><button class="btn" id="callbtn" type="button" hidden>Start call</button><button class="btn btn-ghost" id="ginfo" type="button" hidden>Group info</button><span class="chip" id="rrole" hidden>Owner</span></div></div>
   <div class="msgs" id="msgs" role="log" aria-live="polite"></div>

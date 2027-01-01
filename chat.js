@@ -1,4 +1,4 @@
-import {configured,auth,db,app,DB_URL,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
+import {configured,auth,db,app,DB_URL,wireHeader,paintAvatar,toast,doc,getDoc,setDoc,updateDoc,deleteDoc,collection,query,where,orderBy,limit,onSnapshot,getDocs,writeBatch,Timestamp,serverTimestamp,getCountFromServer} from './core.js';
 import {ensureWallet,loadWallet,todayIST,chatToday,CHAT_MAX,CHAT_PTS} from './wallet.js';
 import {initCalls,setUser as callUser,setRoom as callRoom} from './call.js';
 var $=function(i){return document.getElementById(i)};
@@ -20,9 +20,9 @@ var CFG={
   'Chats are deleted after 30 days. Do not share passwords or personal details.'
  ],
  help:[
-  'Pick a room or group on the left, type below and press Enter.',
+  'The strip on the far left has Home and your communities. Home holds the public rooms, your friends and your private groups. Click a community to see only its groups.',
   'Tap + New group to make a private group for your friends. Nobody can find it or read it unless they join with your invite link.',
-  'Tap + New community for a bigger home: up to 20 groups inside it and any number of people. You can own up to 5 communities.',
+  'Tap the + on the left strip to make a community: up to 20 groups inside it and any number of people. You can own up to 5 communities. A community owner can give it a picture and a new name in Info.',
   'In a group, tap Group info to copy the invite link. Anyone with the link can join, so only send it to friends. The owner can reset the link and remove people.',
   'Your name and picture come from My account (top right menu).',
   'Delete your own message with the Delete button next to it.',
@@ -31,7 +31,7 @@ var CFG={
   'Commands: !help shows this list. !rules shows the rules. !points shows your points. !tour starts the guided tour.',
   'The Security Bot mutes anyone who floods the chat. Each repeat mute is longer.',
   'Friends: tap + Add friend. Share your friend code, or type a friend\'s code. When they accept, you can see when they are online and chat one to one.',
-  'Calls: open a private group, a community group or a friend chat and press Start call. Up to 20 people can talk, and anyone in the call can share their screen. Nothing is recorded. Press Leave call to hang up. You can keep chatting during a call.',
+  'Calls: open a private group, a community group or a friend chat and press Start call. Up to 20 people can talk, and anyone in the call can share their screen. Nothing is recorded. A green LIVE tag with the number of people shows under every group that has a call, and you get a notice when someone starts one. You can keep chatting during a call.',
   'Coming soon: game bots.'
  ]
 };
@@ -42,6 +42,7 @@ fetch('site-settings.json').then(function(r){return r.json()}).then(function(s){
 var cs=null,me=null,isAdmin=false,room=null,unsub=null,liveLimit=30,live=[],bots={},lastSend=0,swept={},profs={},pinned=true,started=false;
 var GROUPS={},ALLG={},unsubG=null;
 var COMMS={},CHANS={},ALLC={},unsubCM=null,unsubCH={},pendingOpen=null;
+var view='home',LASTC={},LASTHOME='general',CINFO={},CNAME={},unsubCI={},OWNF=[],ownerQ=null;
 var FRIENDS={},REQS={},ALLD={},PRES={},presOff={},unsubF=null,unsubR=null,rt=null,dmReady={},friendsFirst=null;
 var LINK=/(https?:|www\.|:\/\/|\b[a-z0-9-]+\.(com|net|org|in|io|gg|tv|me|ly|co|xyz|ru|cn|info|app|site|link|club)\b)/i;
 
@@ -96,6 +97,8 @@ function openRoom(id){
  if(!r)r=ROOMS[0];
  if(unsub){unsub();unsub=null}
  room=r.id;liveLimit=30;live=[];pinned=true;
+ if(isChan(room)){view=room.split(':')[1];LASTC[view]=room}else{view='home';LASTHOME=room}
+ buildCommList();
  try{history.replaceState(null,'',location.pathname+location.search.replace(/[?&]join=[^&]*/,'').replace(/^&/,'?')+'#'+(isOfficial(room)?room:isChan(room)?'c-'+room.split(':')[1]+'-'+room.split(':')[2]:isDM(room)?'d-'+room.slice(2):'g-'+room))}catch(e){}
  $('rname').textContent=r.name;$('rdesc').textContent=r.desc;
  callRoom(room,callIdOf(room),r.name);
@@ -144,6 +147,7 @@ function paintBadges(){
  Object.keys(UNREAD).forEach(function(k){total+=UNREAD[k]||0});
  var base=document.title.replace(/^\(\d+\+?\)\s*/,'');
  document.title=(total>0?'('+(total>99?'99+':total)+') ':'')+base;
+ paintRail();paintCalls();
 }
 async function refreshUnread(force){
  if(!me||unreadBusy)return;
@@ -195,7 +199,7 @@ var unreadQueued=null;
 function queueUnread(){
  paintBadges();
  if(unreadQueued)clearTimeout(unreadQueued);
- unreadQueued=setTimeout(function(){unreadQueued=null;syncWatchers();refreshUnread(false)},900);
+ unreadQueued=setTimeout(function(){unreadQueued=null;syncWatchers();syncCallWatchers();refreshUnread(false)},900);
 }
 function startUnread(){
  if(unreadTimer)return;
@@ -518,7 +522,7 @@ async function deleteGroup(gid,name){
 
 /* owner only: every private group on the site */
 function buildAllGroups(){
- var l=$('adminlist');l.innerHTML='';
+ var l=$('adminlist');if(!l)return;l.innerHTML='';
  Object.keys(ALLG).map(function(k){return ALLG[k]}).sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(g){
   if(GROUPS[g.id])return;
   var b=el('button','roombtn',g.name);b.type='button';b.dataset.id=g.id;b.setAttribute('aria-pressed',String(g.id===room));
@@ -529,29 +533,44 @@ function buildAllGroups(){
   var b=el('button','roombtn','DM: '+d.label);b.type='button';b.dataset.id='d:'+d.pair;b.setAttribute('aria-pressed',String('d:'+d.pair===room));
   b.addEventListener('click',function(){openRoom('d:'+d.pair)});l.appendChild(b);
  });
- Object.keys(ALLC).map(function(k){return ALLC[k]}).sort(function(a,b){return a.name.localeCompare(b.name)}).forEach(function(c){
-  if(COMMS[c.id])return;
-  var b=el('button','roombtn','Community: '+c.name);b.type='button';b.addEventListener('click',function(){communityInfo(c.id,false)});l.appendChild(b);
- });
- if(!l.children.length&&$('allgroups').dataset.loaded)l.appendChild(el('div','note','No other groups or communities yet.'));
+ $('adminlabel').hidden=!isAdmin||!l.children.length;
+ paintBadges();
 }
-async function loadAllGroups(){
- var btn=$('allgroups');btn.disabled=true;
+/* The owner sees every group, community and friend chat live, with no button to press.
+   Three small listeners: after the first load they cost one read for each change only. */
+function queueOwner(){
+ if(ownerQ)return;
+ ownerQ=setTimeout(function(){ownerQ=null;buildAllGroups();buildCommList()},250);
+}
+function stopOwnerFeeds(){
+ OWNF.forEach(function(f){try{f()}catch(e){}});OWNF=[];
+ ALLG={};ALLC={};ALLD={};
+}
+function startOwnerFeeds(){
+ stopOwnerFeeds();
+ if(!isAdmin)return;
  try{
-  var sn=await getDocs(query(collection(db,'groups'),limit(100)));
-  sn.docs.forEach(function(d){var x=d.data();if(x.kind==='group')ALLG[d.id]={id:d.id,name:String(x.name||'Group'),role:'admin'}});
-  var sc=await getDocs(query(collection(db,'communities'),limit(100)));
-  sc.docs.forEach(function(d){var x=d.data();ALLC[d.id]={id:d.id,name:String(x.name||'Community'),role:'admin'}});
-  try{
-   var sd=await getDocs(query(collection(db,'dms'),limit(100)));
-   await Promise.all(sd.docs.map(async function(d){
+  OWNF.push(onSnapshot(query(collection(db,'groups'),limit(100)),function(sn){
+   var o={};sn.docs.forEach(function(d){var x=d.data();if(x.kind==='group')o[d.id]={id:d.id,name:String(x.name||'Group'),role:'admin'}});
+   ALLG=o;queueOwner();
+  },function(){}));
+  OWNF.push(onSnapshot(query(collection(db,'communities'),limit(100)),function(sn){
+   var o={};
+   sn.docs.forEach(function(d){
+    var x=d.data();
+    CINFO[d.id]={icon:typeof x.icon==='string'?x.icon:''};
+    var nm=String(x.name||'Community');CNAME[d.id]=nm;if(COMMS[d.id])COMMS[d.id].name=nm;
+    o[d.id]={id:d.id,name:nm,role:'admin'};
+   });
+   ALLC=o;Object.keys(o).forEach(function(cid){watchChannels(cid)});queueOwner();
+  },function(){}));
+  OWNF.push(onSnapshot(query(collection(db,'dms'),limit(100)),function(sn){
+   Promise.all(sn.docs.map(async function(d){
     var u=(d.data().uids||d.id.split('_')).slice(0,2),pa=await profile(u[0]),pb=await profile(u[1]);
-    ALLD[d.id]={pair:d.id,label:((pa&&pa.name)||'Member')+' and '+((pb&&pb.name)||'Member')};
-   }));
-  }catch(e){}
-  btn.dataset.loaded='1';buildAllGroups();btn.textContent='Refresh all groups';
- }catch(e){toast('Could not load the group list.')}
- btn.disabled=false;
+    return {pair:d.id,label:((pa&&pa.name)||'Member')+' and '+((pb&&pb.name)||'Member')};
+   })).then(function(rows){var o={};rows.forEach(function(r){o[r.pair]=r});ALLD=o;queueOwner()}).catch(function(){});
+  },function(){}));
+ }catch(e){}
 }
 
 /* invite link: chat.html?join=GROUPID~CODE */
@@ -599,26 +618,117 @@ function addFreshC(cid,name,role){COMMS[cid]={id:cid,name:name,role:role,at:Date
 function commLink(cid,code){return location.href.split('#')[0].split('?')[0]+'?joinc='+cid+'~'+code}
 function sortedChans(cid){return Object.keys(CHANS[cid]||{}).map(function(k){return CHANS[cid][k]}).sort(function(a,b){return a.n-b.n})}
 
-function buildCommList(){
- var l=$('commlist');if(!l)return;l.innerHTML='';
- var arr=Object.keys(COMMS).map(function(k){return COMMS[k]}).sort(function(a,b){return (b.at||0)-(a.at||0)});
- arr.forEach(function(c){
-  var wrap=el('div','comm'),head=el('div','commhead');
-  head.appendChild(el('b','',c.name));
-  var info=el('button','mini','Info');info.type='button';info.addEventListener('click',function(){communityInfo(c.id,false)});head.appendChild(info);
-  wrap.appendChild(head);
-  sortedChans(c.id).forEach(function(ch){
-   var id='c:'+c.id+':'+ch.n;
-   var b=el('button','roombtn sub','# '+ch.name);b.type='button';b.dataset.id=id;b.setAttribute('aria-pressed',String(id===room));
-   b.addEventListener('click',function(){openRoom(id)});wrap.appendChild(b);
-  });
-  if(c.role==='owner'){var ad=el('button','mini','+ Add group');ad.type='button';ad.addEventListener('click',function(){addGroupTo(c.id)});wrap.appendChild(ad)}
-  l.appendChild(wrap);
+/* ---------- the strip on the left and the panel of the chosen community ---------- */
+function cm(cid){return COMMS[cid]||ALLC[cid]||null}
+function cname(cid){return CNAME[cid]||(cm(cid)?cm(cid).name:'Community')}
+function cicon(cid){var i=CINFO[cid];return i&&typeof i.icon==='string'&&i.icon.length<=14000&&/^data:image\/jpeg;base64,[A-Za-z0-9+\/=]+$/.test(i.icon)?i.icon:''}
+function hueOf(t){var h=0;for(var i=0;i<t.length;i++)h=(h*31+t.charCodeAt(i))%360;return 'hsl('+h+',38%,30%)'}
+function iconInto(node,cid){
+ node.textContent='';node.style.background='';
+ var src=cicon(cid);
+ if(src){var im=new Image();im.alt='';im.src=src;node.appendChild(im)}
+ else{node.textContent=(cname(cid).trim().split(/\s+/).slice(0,2).map(function(w){return w.charAt(0)}).join('')||'C').toUpperCase();node.style.background=hueOf(cid)}
+}
+function commIds(){
+ var m={};Object.keys(COMMS).forEach(function(k){m[k]=1});
+ if(isAdmin)Object.keys(ALLC).forEach(function(k){m[k]=1});
+ return Object.keys(m).sort(function(a,b){return (COMMS[b]?1:0)-(COMMS[a]?1:0)||cname(a).localeCompare(cname(b))});
+}
+function buildRail(){
+ var l=$('raillist');if(!l)return;l.textContent='';
+ commIds().forEach(function(cid){
+  var b=el('button','railbtn');b.type='button';b.dataset.cid=cid;
+  b.title=cname(cid)+(COMMS[cid]?'':' (owner view)');b.setAttribute('aria-label',b.title);b.setAttribute('aria-pressed',String(view===cid));
+  var ic=el('span','railico');iconInto(ic,cid);b.appendChild(ic);
+  b.addEventListener('click',function(){openCommunity(cid)});l.appendChild(b);
  });
- $('nocomms').hidden=arr.length>0;
- queueUnread();
+ $('railhome').setAttribute('aria-pressed',String(view==='home'||!cm(view)));
+}
+function buildPanel(){
+ var c=view!=='home'?cm(view):null;
+ $('panhome').hidden=!!c;$('pancomm').hidden=!c;
+ if(!c)return;
+ var cid=c.id;
+ iconInto($('pcico'),cid);$('pctitle').textContent=cname(cid);
+ var l=$('pcgroups');l.textContent='';
+ var arr=sortedChans(cid);
+ arr.forEach(function(ch){
+  var id='c:'+cid+':'+ch.n;
+  var b=el('button','roombtn','# '+ch.name);b.type='button';b.dataset.id=id;b.setAttribute('aria-pressed',String(id===room));
+  b.addEventListener('click',function(){openRoom(id)});l.appendChild(b);
+ });
+ $('pcnone').hidden=arr.length>0;
+ $('pcadd').hidden=!(isAdmin||c.role==='owner')||arr.length>=20;
+}
+function buildCommList(){buildRail();buildPanel();queueUnread()}
+function openCommunity(cid){
+ view=cid;
+ var t=LASTC[cid];
+ if(!t||!chanInfo(t)){var f=sortedChans(cid)[0];t=f?'c:'+cid+':'+f.n:null}
+ if(t){openRoom(t);return}
+ if(!CHANS[cid]){pendingOpen=cid;watchChannels(cid)}
+ buildCommList();
+}
+function openHome(){
+ view='home';
+ if(isChan(room)||!room)openRoom(LASTHOME||'general');else buildCommList();
+}
+function liveIn(id){var c=callIdOf(id);return c?liveSlots(c).length:0}
+function paintRail(){
+ function mark(btn,n,live){
+  if(!btn)return;
+  var o=btn.querySelector('.ubadge');
+  if(n>0){if(!o){o=el('span','ubadge','');btn.appendChild(o)}o.textContent=n>99?'99+':String(n)}else if(o)o.remove();
+  var d=btn.querySelector('.rlive');
+  if(live){if(!d){d=el('span','rlive');btn.appendChild(d)}}else if(d)d.remove();
+ }
+ var hu=0,hl=false;
+ allRoomIds().forEach(function(id){if(!isChan(id)){hu+=UNREAD[id]||0;if(liveIn(id))hl=true}});
+ mark($('railhome'),hu,hl);
+ document.querySelectorAll('.railbtn[data-cid]').forEach(function(b){
+  var cid=b.dataset.cid,u=0,lv=false;
+  sortedChans(cid).forEach(function(ch){var id='c:'+cid+':'+ch.n;u+=UNREAD[id]||0;if(liveIn(id))lv=true});
+  mark(b,u,lv);
+ });
+}
+/* name and picture of a community live from its own record */
+function watchCommInfo(cid){
+ if(unsubCI[cid])return;
+ try{
+  unsubCI[cid]=onSnapshot(doc(db,'communities',cid),function(sn){
+   if(!sn.exists())return;
+   var x=sn.data();
+   CINFO[cid]={icon:typeof x.icon==='string'?x.icon:''};
+   var nm=String(x.name||'').trim();
+   if(nm){CNAME[cid]=nm;if(COMMS[cid])COMMS[cid].name=nm;if(ALLC[cid])ALLC[cid].name=nm}
+   buildCommList();
+   if(isChan(room)&&room.split(':')[1]===cid){var ci=chanInfo(room);if(ci)$('rdesc').textContent='A group in the community "'+ci.comm.name+'". Everyone in the community can read and write here.'}
+  },function(){delete unsubCI[cid]});
+ }catch(e){}
+}
+function dropCI(cid){if(unsubCI[cid]){try{unsubCI[cid]()}catch(e){}delete unsubCI[cid]}delete CINFO[cid];delete CNAME[cid]}
+function iconFromFile(file){
+ return new Promise(function(res,rej){
+  var r=new FileReader();
+  r.onerror=function(){rej(new Error('read'))};
+  r.onload=function(){
+   var im=new Image();
+   im.onerror=function(){rej(new Error('img'))};
+   im.onload=function(){
+    var s=96,c=document.createElement('canvas');c.width=c.height=s;
+    var x=c.getContext('2d'),m=Math.min(im.width,im.height),sx=(im.width-m)/2,sy=(im.height-m)/2;
+    x.fillStyle='#111';x.fillRect(0,0,s,s);x.drawImage(im,sx,sy,m,m,0,0,s,s);
+    var out=c.toDataURL('image/jpeg',.8);
+    if(out.length>14000)out=c.toDataURL('image/jpeg',.6);
+    if(out.length>14000)rej(new Error('big'));else res(out);
+   };
+   im.src=r.result;
+  };
+  r.readAsDataURL(file);
+ });
 }
 function watchChannels(cid){
+ if(!isAdmin)watchCommInfo(cid);
  if(unsubCH[cid])return;
  unsubCH[cid]=onSnapshot(query(collection(db,'communities',cid,'channels')),function(sn){
   var o={};sn.docs.forEach(function(d){o[d.id]={n:+d.id,name:String(d.data().name||'Group')}});
@@ -632,16 +742,16 @@ function watchMyCommunities(){
  unsubCM=onSnapshot(query(collection(db,'users',me.u.uid,'mycommunities')),function(sn){
   var seen={};
   sn.docs.forEach(function(d){var x=d.data({serverTimestamps:'estimate'});seen[d.id]=1;
-   COMMS[d.id]={id:d.id,name:String(x.name||'Community'),role:x.role==='owner'?'owner':'member',at:x.joinedAt&&x.joinedAt.toMillis?x.joinedAt.toMillis():Date.now(),fresh:false}});
+   COMMS[d.id]={id:d.id,name:CNAME[d.id]||String(x.name||'Community'),role:x.role==='owner'?'owner':'member',at:x.joinedAt&&x.joinedAt.toMillis?x.joinedAt.toMillis():Date.now(),fresh:false}});
   Object.keys(COMMS).forEach(function(k){
-   if(!seen[k]&&!COMMS[k].fresh){delete COMMS[k];delete CHANS[k];if(unsubCH[k]){unsubCH[k]();delete unsubCH[k]}}
+   if(!seen[k]&&!COMMS[k].fresh){delete COMMS[k];delete CHANS[k];dropCI(k);if(unsubCH[k]){unsubCH[k]();delete unsubCH[k]}}
   });
   Object.keys(COMMS).forEach(watchChannels);buildCommList();
  },function(){});
 }
 function stopCommunities(){
  if(unsubCM){unsubCM();unsubCM=null}
- Object.keys(unsubCH).forEach(function(k){unsubCH[k]()});unsubCH={};COMMS={};CHANS={};ALLC={};
+ Object.keys(unsubCH).forEach(function(k){unsubCH[k]()});unsubCH={};Object.keys(unsubCI).forEach(dropCI);COMMS={};CHANS={};ALLC={};CINFO={};CNAME={};view='home';
 }
 async function checkGoneC(rid){
  var cid=rid.split(':')[1];
@@ -650,7 +760,7 @@ async function checkGoneC(rid){
   if(mem.exists()||isAdmin){$('msgs').appendChild(el('div','sysnote','Could not load messages. The database rules may not be published yet, or you are offline.'));return}
   var c=await getDoc(doc(db,'communities',cid));
   deleteDoc(doc(db,'users',me.u.uid,'mycommunities',cid)).catch(function(){});
-  delete COMMS[cid];delete CHANS[cid];if(unsubCH[cid]){unsubCH[cid]();delete unsubCH[cid]}buildCommList();
+  delete COMMS[cid];delete CHANS[cid];dropCI(cid);if(unsubCH[cid]){unsubCH[cid]();delete unsubCH[cid]}buildCommList();
   toast(c.exists()?'You are no longer in that community.':'That community was deleted by its owner.');
   if(room===rid)openRoom('general');
  }catch(e){$('msgs').appendChild(el('div','sysnote','Could not load messages. Check your connection.'))}
@@ -686,7 +796,7 @@ function newCommunity(){
     b.set(doc(db,'users',u.uid,'mycommunities',cid),{name:name,role:'owner',joinedAt:serverTimestamp()});
     await b.commit();
    }catch(e){ok.disabled=false;toast(e&&e.code==='permission-denied'?'Could not create the community. The chat rules may not be published yet.':'Could not create the community. Check your connection.');return}
-   addFreshC(cid,name,'owner');CHANS[cid]=CHANS[cid]||{};watchChannels(cid);buildCommList();close();communityInfo(cid,true);
+   addFreshC(cid,name,'owner');CHANS[cid]=CHANS[cid]||{};watchChannels(cid);view=cid;buildCommList();close();communityInfo(cid,true);
   }
   ok.addEventListener('click',go);
   inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go()}});
@@ -731,7 +841,46 @@ function communityInfo(cid,justMade){
  var manage=isAdmin||c.role==='owner';
  modal(function(box,close){
   box.appendChild(el('div','eyebrow',justMade?'Community created':'Community'));
-  var h=el('div','disp',c.name);h.style.cssText='font-size:36px;line-height:1;overflow-wrap:anywhere';box.appendChild(h);
+  var h=el('div','disp',cname(cid));h.style.cssText='font-size:36px;line-height:1;overflow-wrap:anywhere';box.appendChild(h);
+  if(manage){
+   var idr=el('div','identrow');
+   var pv=el('span','cico big');iconInto(pv,cid);idr.appendChild(pv);
+   var side=el('div','identside');
+   var up=el('button','btn btn-ghost','Change picture');up.type='button';
+   var fi=document.createElement('input');fi.type='file';fi.accept='image/*';fi.hidden=true;fi.id='cicofile';
+   var rmv=el('button','mini','Remove picture');rmv.type='button';
+   side.appendChild(up);side.appendChild(rmv);side.appendChild(fi);idr.appendChild(side);box.appendChild(idr);
+   up.addEventListener('click',function(){fi.click()});
+   fi.addEventListener('change',async function(){
+    var f=fi.files&&fi.files[0];fi.value='';if(!f)return;
+    var url='';
+    try{url=await iconFromFile(f)}catch(e){toast('That picture could not be used. Try a JPG or PNG.');return}
+    try{await updateDoc(doc(db,'communities',cid),{icon:url});CINFO[cid]={icon:url};iconInto(pv,cid);buildCommList();toast('Picture saved.')}
+    catch(e){toast(e&&e.code==='permission-denied'?'Could not save the picture. The new chat rules may not be published yet.':'Could not save the picture. Check your connection.')}
+   });
+   rmv.addEventListener('click',async function(){
+    try{await updateDoc(doc(db,'communities',cid),{icon:''});CINFO[cid]={icon:''};iconInto(pv,cid);buildCommList();toast('Picture removed.')}
+    catch(e){toast('Could not remove the picture.')}
+   });
+   var nf=el('div','field');var nl=el('label','','Community name');nl.setAttribute('for','cname2');
+   var nr=el('div','row2');nr.style.flexWrap='nowrap';
+   var ni=el('input');ni.type='text';ni.id='cname2';ni.maxLength=40;ni.autocomplete='off';ni.value=cname(cid);
+   var ns=el('button','btn','Save name');ns.type='button';
+   nr.appendChild(ni);nr.appendChild(ns);nf.appendChild(nl);nf.appendChild(nr);box.appendChild(nf);
+   async function saveName(){
+    var nm=ni.value.replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+    if(nm.length<2){toast('Give the community a name with at least 2 letters.');return}
+    ns.disabled=true;
+    try{
+     await updateDoc(doc(db,'communities',cid),{name:nm});
+     CNAME[cid]=nm;if(COMMS[cid])COMMS[cid].name=nm;if(ALLC[cid])ALLC[cid].name=nm;
+     h.textContent=nm;buildCommList();toast('Name saved.');
+    }catch(e){toast(e&&e.code==='permission-denied'?'Could not rename. The new chat rules may not be published yet.':'Could not rename. Check your connection.')}
+    ns.disabled=false;
+   }
+   ns.addEventListener('click',saveName);
+   ni.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();saveName()}});
+  }
   if(justMade)box.appendChild(el('div','note','Add your first group below, then send the invite link to your friends.'));
   var lw=el('div','field');var ll=el('label','','Invite link');ll.setAttribute('for','clink');
   var li=el('input');li.type='text';li.id='clink';li.readOnly=true;li.value='Loading...';
@@ -820,7 +969,7 @@ function communityInfo(cid,justMade){
    twoStep(lv,'Leave community','Sure? Leave',async function(){
     try{var b=writeBatch(db);b.delete(doc(db,'communities',cid,'members',me.u.uid));b.delete(doc(db,'users',me.u.uid,'mycommunities',cid));await b.commit()}
     catch(e){toast('Could not leave the community.');return}
-    delete COMMS[cid];delete CHANS[cid];if(unsubCH[cid]){unsubCH[cid]();delete unsubCH[cid]}buildCommList();close();toast('You left the community.');
+    delete COMMS[cid];delete CHANS[cid];dropCI(cid);if(unsubCH[cid]){unsubCH[cid]();delete unsubCH[cid]}buildCommList();close();toast('You left the community.');
     if(isChan(room)&&room.split(':')[1]===cid)openRoom('general');
    });
    row.appendChild(lv);
@@ -852,7 +1001,7 @@ async function deleteCommunity(cid,name){
   await deleteBatch(refs);
   await deleteDoc(doc(db,'communities',cid,'secret','code'));
   await deleteDoc(doc(db,'communities',cid));
-  delete COMMS[cid];delete CHANS[cid];delete ALLC[cid];if(unsubCH[cid]){unsubCH[cid]();delete unsubCH[cid]}
+  delete COMMS[cid];delete CHANS[cid];delete ALLC[cid];dropCI(cid);if(unsubCH[cid]){unsubCH[cid]();delete unsubCH[cid]}
   buildCommList();buildAllGroups();toast('Community deleted.');
   if(isChan(room)&&room.split(':')[1]===cid)openRoom('general');
  }catch(e){toast('Could not delete the whole community. Try again.')}
@@ -1280,13 +1429,141 @@ async function blockUser(uid,name){
  }catch(e){toast('Could not block. Is this account set up as owner?')}
 }
 
+/* ---------- who is in a call, live, under every group in the list ---------- */
+var CALLS={},CALLW={},CALLINIT={},CALL_STALE=360000,callPaintT=null,callTick=null,callHideT=null,callPaused=false;
+function liveSlots(callId){
+ var a=CALLS[callId];if(!a)return [];
+ var now=Date.now();
+ return a.filter(function(x){return !x.beat||now-x.beat<CALL_STALE});
+}
+function roomOfCall(c){
+ var p=c.split('~');
+ if(p[0]==='g')return p[1];
+ if(p[0]==='c')return 'c:'+p[1]+':'+p[2];
+ if(p[0]==='d')return 'd:'+p[1];
+ return null;
+}
+function callRoomIds(){
+ var ids=[],seen={};
+ function add(id){if(seen[id])return;seen[id]=1;if(callIdOf(id))ids.push(id)}
+ function addC(cid){sortedChans(cid).forEach(function(ch){add('c:'+cid+':'+ch.n)})}
+ if(view!=='home')addC(view);
+ Object.keys(GROUPS).forEach(add);
+ Object.keys(FRIENDS).forEach(function(f){add('d:'+pairOf(me.u.uid,f))});
+ Object.keys(COMMS).forEach(addC);
+ if(isAdmin){Object.keys(ALLG).forEach(add);Object.keys(ALLC).forEach(addC)}
+ return ids;
+}
+/* at most 40 calls are watched live (the free database allowance is small) */
+function syncCallWatchers(){
+ if(!me||!configured||callPaused)return;
+ var want={};
+ callRoomIds().slice(0,40).forEach(function(id){want[callIdOf(id)]=id});
+ Object.keys(CALLW).forEach(function(c){if(!want[c]){try{CALLW[c].off()}catch(e){}delete CALLW[c];delete CALLS[c];delete CALLINIT[c]}});
+ Object.keys(want).forEach(function(cid){
+  if(CALLW[cid])return;
+  var w={off:function(){}};
+  try{
+   w.off=onSnapshot(collection(db,'calls',cid,'slots'),function(sn){
+    var arr=sn.docs.map(function(d){
+     var x=d.data({serverTimestamps:'estimate'});
+     return {uid:String(x.uid||d.id),name:String(x.name||'Member'),avatar:String(x.avatar||'av:0'),beat:ms(x.beat),at:ms(x.joinedAt),sharing:!!x.sharing};
+    });
+    var before=liveSlots(cid).length;
+    CALLS[cid]=arr;
+    var now=liveSlots(cid);
+    if(CALLINIT[cid]&&before===0&&now.length>0)callStarted(cid,now);
+    if(!now.length)dropAlert(cid);
+    CALLINIT[cid]=true;
+    queueCallPaint();
+   },function(){});
+  }catch(e){}
+  CALLW[cid]=w;
+ });
+}
+function stopCallWatchers(){
+ Object.keys(CALLW).forEach(function(c){try{CALLW[c].off()}catch(e){}});
+ CALLW={};CALLS={};CALLINIT={};
+ var b=$('calltoasts');if(b)b.textContent='';
+ queueCallPaint();
+}
+function queueCallPaint(){if(callPaintT)return;callPaintT=setTimeout(function(){callPaintT=null;paintCalls();paintRail()},150)}
+function elapsed(list){
+ var t=0;list.forEach(function(x){if(x.at&&(!t||x.at<t))t=x.at});
+ if(!t)return '';
+ var m=Math.floor((Date.now()-t)/60000);
+ if(m<1)return 'just now';
+ if(m<60)return m+' min';
+ return Math.floor(m/60)+'h '+(m%60)+'m';
+}
+function paintCalls(){
+ document.querySelectorAll('.roombtn[data-id]').forEach(function(b){
+  var id=b.dataset.id,c=callIdOf(id),list=c?liveSlots(c):[];
+  var tag=b.querySelector('.livetag'),nx=b.nextElementSibling,who=nx&&nx.classList&&nx.classList.contains('rcallers')?nx:null;
+  if(!list.length){if(tag)tag.remove();if(who)who.remove();b.classList.remove('hascall');return}
+  b.classList.add('hascall');
+  if(!tag){tag=el('span','livetag');b.insertBefore(tag,b.querySelector('.ubadge'))}
+  tag.textContent='LIVE '+list.length+'/20';
+  tag.title='In a call'+(elapsed(list)?' for '+elapsed(list):'');
+  var sig=list.map(function(x){return x.uid+(x.sharing?'s':'')}).join(',')+'|'+elapsed(list);
+  if(who&&who.dataset.sig===sig)return;
+  if(who)who.remove();
+  who=el('div','rcallers');who.dataset.sig=sig;
+  var tm=elapsed(list);
+  if(tm)who.appendChild(el('div','rctime','In call for '+tm));
+  list.slice().sort(function(a,b){return (a.at||0)-(b.at||0)}).slice(0,6).forEach(function(x){
+   var r=el('div','rcaller'),av=el('span','av');
+   paintAvatar(av,{name:x.name,avatar:x.avatar==='img'?'av:0':x.avatar},22);
+   if(x.avatar==='img')profile(x.uid).then(function(p){if(p&&p.avatar==='img')paintAvatar(av,p,22)});
+   r.appendChild(av);r.appendChild(el('span','rcname',x.name));
+   if(x.sharing)r.appendChild(el('span','rcsh','screen'));
+   who.appendChild(r);
+  });
+  if(list.length>6)who.appendChild(el('div','rcmore','+ '+(list.length-6)+' more'));
+  b.parentNode.insertBefore(who,b.nextSibling);
+ });
+}
+function roomTitle(rid){
+ var g=grp(rid);if(g)return g.name;
+ var ci=chanInfo(rid);if(ci)return '# '+ci.name+' ('+cname(ci.cid)+')';
+ return 'a chat';
+}
+function dropAlert(cid){var b=$('calltoasts');if(!b)return;var o=b.querySelector('[data-call="'+cid+'"]');if(o)o.remove()}
+function callStarted(cid,list){
+ if(!me)return;
+ if(list.some(function(x){return x.uid===me.u.uid}))return;
+ var rid=roomOfCall(cid);if(!rid||rid===room)return;
+ var first=list.slice().sort(function(a,b){return (a.at||0)-(b.at||0)})[0];
+ var box=$('calltoasts');if(!box)return;
+ dropAlert(cid);
+ var a=el('div','calert');a.dataset.call=cid;
+ a.appendChild(el('span','livedot'));
+ var t=el('span','catext');t.appendChild(el('b','',first.name));
+ t.appendChild(document.createTextNode(isDM(rid)?' started a call with you':' started a call in '));
+ if(!isDM(rid))t.appendChild(el('b','',roomTitle(rid)));
+ a.appendChild(t);
+ var go=el('button','btn','Open');go.type='button';go.addEventListener('click',function(){a.remove();openRoom(rid)});a.appendChild(go);
+ var x=el('button','mini','Close');x.type='button';x.addEventListener('click',function(){a.remove()});a.appendChild(x);
+ box.appendChild(a);while(box.children.length>3)box.firstChild.remove();
+ setTimeout(function(){if(a.parentNode)a.remove()},30000);
+}
+function startCallLive(){
+ if(callTick)return;
+ callTick=setInterval(function(){if(document.visibilityState==='visible')paintCalls()},30000);
+ /* a tab left in the background for 5 minutes stops listening, to save the free daily allowance */
+ document.addEventListener('visibilitychange',function(){
+  if(document.visibilityState==='hidden'){clearTimeout(callHideT);callHideT=setTimeout(function(){callHideT=null;callPaused=true;stopCallWatchers()},300000)}
+  else{clearTimeout(callHideT);callHideT=null;if(callPaused){callPaused=false;if(me)syncCallWatchers()}}
+ });
+}
+
 /* ---------- start ---------- */
 if(!configured){show('gate');$('gatemsg').textContent='Sign-in is not set up yet. Add your Firebase keys in firebase-config.js.'}
 else{
  initCalls({openRoom:function(id){openRoom(id)}});
  wireHeader(async function(u,p){
   if(unsub){unsub();unsub=null}
-  if(!u||!p){callUser(null,null,false);me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};ALLG={};stopCommunities();stopFriends();stopWatchers();UNREAD={};countedAt={};show('gate');return}
+  if(!u||!p){callUser(null,null,false);me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};stopOwnerFeeds();stopCommunities();stopFriends();stopWatchers();stopCallWatchers();UNREAD={};countedAt={};show('gate');return}
   me={u:u,p:p};
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
@@ -1305,10 +1582,11 @@ else{
    $('ginfo').addEventListener('click',function(){if(isDM(room)){friendInfo(room)}else if(isChan(room)){communityInfo(room.split(':')[1],false)}else groupInfo(false)});
    $('newcomm').addEventListener('click',newCommunity);
    $('addfriend').addEventListener('click',addFriendModal);
-   setInterval(function(){if(me&&document.visibilityState==='visible'&&rt)buildFriendList()},60000);
-   $('allgroups').addEventListener('click',loadAllGroups)}
-  $('allgroups').hidden=!isAdmin;
-  watchMyGroups();watchMyCommunities();watchFriends();watchRequests();startPresence();startUnread();
+   $('railhome').addEventListener('click',openHome);
+   $('pcinfo').addEventListener('click',function(){if(view!=='home')communityInfo(view,false)});
+   $('pcadd').addEventListener('click',function(){if(view!=='home')addGroupTo(view)});
+   setInterval(function(){if(me&&document.visibilityState==='visible'&&rt)buildFriendList()},60000)}
+  watchMyGroups();watchMyCommunities();watchFriends();watchRequests();startPresence();startUnread();startCallLive();startOwnerFeeds();
   status();
   var want=(location.hash||'').slice(1);if(want.indexOf('g-')===0)want=want.slice(2);if(want.indexOf('d-')===0)want='d:'+want.slice(2);
   var cmatch=/^c-(.+)-(\d+)$/.exec(want);if(cmatch)want='c:'+cmatch[1]+':'+cmatch[2];
