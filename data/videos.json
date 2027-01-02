@@ -1,6 +1,16 @@
 {
-  "updated": "2027-01-02T13:04:59.439Z",
+  "updated": "2027-01-02T15:48:35.368Z",
   "videos": [
+    {
+      "id": "iE8ezXhETI0",
+      "title": "Killed With Bot Gun | [ Arena Breakout Infinite ]",
+      "thumb": "https://i.ytimg.com/vi/iE8ezXhETI0/maxresdefault.jpg",
+      "url": "https://www.youtube.com/shorts/iE8ezXhETI0",
+      "published": "2027-01-02T15:15:00Z",
+      "isNew": true,
+      "game": "Arena Breakout",
+      "isShort": true
+    },
     {
       "id": "2B5P6Ne9Izs",
       "title": "M4 Spray KILL..... [ Arena Breakout Infinite ]",
@@ -37,7 +47,7 @@
       "thumb": "https://i.ytimg.com/vi/iqj7IwLejk8/maxresdefault.jpg",
       "url": "https://www.youtube.com/shorts/iqj7IwLejk8",
       "published": "2026-12-26T15:15:31Z",
-      "isNew": true,
+      "isNew": false,
       "game": "Arena Breakout",
       "isShort": true
     },
@@ -87,16 +97,6 @@
       "thumb": "https://i.ytimg.com/vi/RMphqtuVD6A/maxresdefault.jpg",
       "url": "https://www.youtube.com/shorts/RMphqtuVD6A",
       "published": "2026-12-20T08:15:17Z",
-      "isNew": false,
-      "game": "Arena Breakout",
-      "isShort": true
-    },
-    {
-      "id": "sqWM-l7IBuk",
-      "title": "BAK TO BACK RED !!!.....Brabansion Playing ABI ...... [ Arena Breakout Infinite ]",
-      "thumb": "https://i.ytimg.com/vi/sqWM-l7IBuk/maxresdefault.jpg",
-      "url": "https://www.youtube.com/shorts/sqWM-l7IBuk",
-      "published": "2026-12-15T15:15:05Z",
       "isNew": false,
       "game": "Arena Breakout",
       "isShort": true
@@ -357,16 +357,6 @@
       "thumb": "https://i.ytimg.com/vi/WDytuU6Gwc8/maxresdefault.jpg",
       "url": "https://www.youtube.com/shorts/WDytuU6Gwc8",
       "published": "2025-12-02T04:00:27Z",
-      "isNew": false,
-      "game": "Blood Hunt",
-      "isShort": true
-    },
-    {
-      "id": "rAG5YD6yc84",
-      "title": "Brabansion Playing Blood Hunt ...No Commentary... [ Vampire:The Masquerade - Bloodhunt ]",
-      "thumb": "https://i.ytimg.com/vi/rAG5YD6yc84/maxresdefault.jpg",
-      "url": "https://www.youtube.com/shorts/rAG5YD6yc84",
-      "published": "2025-11-28T04:01:01Z",
       "isNew": false,
       "game": "Blood Hunt",
       "isShort": true
