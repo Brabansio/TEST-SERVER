@@ -412,7 +412,10 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @keyframes livepulse{50%{opacity:.45}}
 .panbody{display:flex;flex-direction:column;gap:12px;min-height:0}
 .phead{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}
-.ptitle{flex:1;min-width:0;font-size:26px;line-height:1.05;overflow-wrap:break-word;word-break:normal}
+.ptitle{flex:1;min-width:0;font-size:22px;line-height:1.05;overflow-wrap:break-word;word-break:normal}
+.phead{gap:8px}
+.phead .cico{width:36px;height:36px;border-radius:10px;font-size:16px}
+.phead #pcinfo{flex:none;min-height:30px;padding:0 8px;font-size:12px}
 .cico{flex:none;width:40px;height:40px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:400 18px/1 'Squada One',Impact,sans-serif;background:#2a2a32}
 .cico img{width:100%;height:100%;object-fit:cover;display:block}
 .cico.big{width:72px;height:72px;font-size:30px;border-radius:18px}

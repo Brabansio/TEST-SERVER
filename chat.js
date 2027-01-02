@@ -1504,13 +1504,13 @@ function paintCalls(){
   b.classList.add('hascall');
   if(!tag){tag=el('span','livetag');b.insertBefore(tag,b.querySelector('.ubadge'))}
   tag.textContent='LIVE '+list.length+'/20';
-  tag.title='In a call'+(elapsed(list)?' for '+elapsed(list):'');
+  tag.title=elapsed(list)==='just now'?'Call just started':'In a call'+(elapsed(list)?' for '+elapsed(list):'');
   var sig=list.map(function(x){return x.uid+(x.sharing?'s':'')}).join(',')+'|'+elapsed(list);
   if(who&&who.dataset.sig===sig)return;
   if(who)who.remove();
   who=el('div','rcallers');who.dataset.sig=sig;
   var tm=elapsed(list);
-  if(tm)who.appendChild(el('div','rctime','In call for '+tm));
+  if(tm)who.appendChild(el('div','rctime',tm==='just now'?'Call just started':'In call for '+tm));
   list.slice().sort(function(a,b){return (a.at||0)-(b.at||0)}).slice(0,6).forEach(function(x){
    var r=el('div','rcaller'),av=el('span','av');
    paintAvatar(av,{name:x.name,avatar:x.avatar==='img'?'av:0':x.avatar},22);
