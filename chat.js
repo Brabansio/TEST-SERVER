@@ -28,11 +28,13 @@ var CFG={
   'Delete your own message with the Delete button next to it.',
   'Messages are kept for 30 days, then they disappear.',
   'Points: press Check in on the home page every day for 10 points, and earn 2 for each message in the public rooms (20 a day). Spend them in the Store. Type !points to see yours.',
-  'Commands: !help shows this list. !rules shows the rules. !points shows your points. !tour starts the guided tour.',
+  'Commands: !help shows this list. !rules shows the rules. !points shows your points. !tour starts the guided tour. !bots opens the Bots window.',
+  'Bots: tap the Bots button at the top of a chat. The owner of a group can add the Music Bot there. Then anyone in the chat can paste a YouTube link, press Listen, and hear the same songs together. !play link, !skip, !pause and !resume work too.',
+  'Renaming: a group owner can change the group name in Group info. A community owner can rename the community and each of its groups in Info.',
   'The Security Bot mutes anyone who floods the chat. Each repeat mute is longer.',
   'Friends: tap + Add friend. Share your friend code, or type a friend\'s code. When they accept, you can see when they are online and chat one to one.',
   'Calls: open a private group, a community group or a friend chat and press Start call. Up to 20 people can talk, and anyone in the call can share their screen. Nothing is recorded. A green LIVE tag with the number of people shows under every group that has a call, and you get a notice when someone starts one. You can keep chatting during a call.',
-  'Coming soon: game bots.'
+  'Coming soon: Welcome, Squad Finder, Dice and Coin, Arcade and Party bots.'
  ]
 };
 fetch('site-settings.json').then(function(r){return r.json()}).then(function(s){
@@ -108,7 +110,7 @@ function openRoom(id){
  subscribe();render();
  if(isDM(room))ensureDm(room);
  UNREAD[room]=0;setRead(room,Date.now());paintBadges();
- syncWatchers();
+ syncWatchers();musOpen();
 }
 
 /* ---------- unread counts ----------
@@ -325,13 +327,25 @@ function buildGroupList(){
  $('nogroups').hidden=arr.length>0;
  queueUnread();
 }
+var GN={},GWATCH={};
+function watchGroupNames(){
+ Object.keys(GWATCH).forEach(function(k){if(!GROUPS[k]){try{GWATCH[k]()}catch(e){}delete GWATCH[k]}});
+ Object.keys(GROUPS).slice(0,30).forEach(function(gid){
+  if(GWATCH[gid])return;
+  try{GWATCH[gid]=onSnapshot(doc(db,'groups',gid),function(sn){
+   if(!sn.exists())return;var nm=String(sn.data().name||'').trim();if(!nm)return;
+   GN[gid]=nm;
+   if(GROUPS[gid]&&GROUPS[gid].name!==nm){GROUPS[gid].name=nm;buildGroupList();if(room===gid)$('rname').textContent=nm}
+  },function(){delete GWATCH[gid]})}catch(e){}
+ });
+}
 function watchMyGroups(){
  if(unsubG){unsubG();unsubG=null}
  unsubG=onSnapshot(query(collection(db,'users',me.u.uid,'mygroups')),function(s){
   var seen={};
-  s.docs.forEach(function(d){var x=d.data({serverTimestamps:'estimate'});seen[d.id]=1;GROUPS[d.id]={id:d.id,name:String(x.name||'Group'),role:x.role==='owner'?'owner':'member',at:x.joinedAt&&x.joinedAt.toMillis?x.joinedAt.toMillis():Date.now()}});
+  s.docs.forEach(function(d){var x=d.data({serverTimestamps:'estimate'});seen[d.id]=1;GROUPS[d.id]={id:d.id,name:GN[d.id]||String(x.name||'Group'),role:x.role==='owner'?'owner':'member',at:x.joinedAt&&x.joinedAt.toMillis?x.joinedAt.toMillis():Date.now()}});
   Object.keys(GROUPS).forEach(function(k){if(!seen[k]&&!GROUPS[k].fresh)delete GROUPS[k]});
-  buildGroupList();
+  buildGroupList();watchGroupNames();
  },function(){});
 }
 /* the group is gone, or I was removed from it */
@@ -358,7 +372,7 @@ function modal(build){
  var back=el('div','modalback'),box=el('div','glass modal scroll');box.setAttribute('role','dialog');box.setAttribute('aria-modal','true');
  back.appendChild(box);document.body.appendChild(back);
  function close(){back.remove();document.removeEventListener('keydown',onKey,true)}
- function onKey(e){if(e.key==='Escape'){e.preventDefault();close()}}
+ function onKey(e){if(e.key==='Escape'){var all=document.querySelectorAll('.modalback');if(all[all.length-1]!==back)return;e.preventDefault();close()}}
  document.addEventListener('keydown',onKey,true);
  back.addEventListener('click',function(e){if(e.target===back)close()});
  build(box,close);return close;
@@ -415,6 +429,27 @@ function groupInfo(justMade){
  modal(function(box,close){
   box.appendChild(el('div','eyebrow',justMade?'Group created':'Private group'));
   var h=el('div','disp',g.name);h.style.cssText='font-size:36px;line-height:1;overflow-wrap:anywhere';box.appendChild(h);
+  if(canManage()){
+   var gnf=el('div','field');var gnl=el('label','','Group name');gnl.setAttribute('for','gname2');
+   var gnr=el('div','row2');gnr.style.flexWrap='nowrap';
+   var gni=el('input');gni.type='text';gni.id='gname2';gni.maxLength=40;gni.autocomplete='off';gni.value=g.name;
+   var gns=el('button','btn','Save name');gns.type='button';
+   gnr.appendChild(gni);gnr.appendChild(gns);gnf.appendChild(gnl);gnf.appendChild(gnr);box.appendChild(gnf);
+   var saveGName=async function(){
+    var nm=gni.value.replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+    if(nm.length<2){toast('Give the group a name with at least 2 letters.');return}
+    if(nm===g.name)return;
+    gns.disabled=true;
+    try{
+     await updateDoc(doc(db,'groups',gid),{name:nm});
+     GN[gid]=nm;if(GROUPS[gid])GROUPS[gid].name=nm;g=grp(gid)||g;
+     h.textContent=nm;buildGroupList();if(room===gid)$('rname').textContent=nm;toast('Name saved.');
+    }catch(e){toast(e&&e.code==='permission-denied'?'Could not rename. The new chat rules may not be published yet.':'Could not rename. Check your connection.')}
+    gns.disabled=false;
+   };
+   gns.addEventListener('click',saveGName);
+   gni.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();saveGName()}});
+  }
   if(justMade)box.appendChild(el('div','note','Send the invite link to your friends. They sign in with Google, open the link and tap Join.'));
   /* invite link */
   var lw=el('div','field');var ll=el('label','','Invite link');ll.setAttribute('for','glink');
@@ -727,12 +762,456 @@ function iconFromFile(file){
   r.readAsDataURL(file);
  });
 }
+/* ---------- crop window for a picture (drag to move, slider to zoom) ---------- */
+function cropPicture(file){
+ return new Promise(function(res){
+  var fr=new FileReader();
+  fr.onerror=function(){toast('That picture could not be read.');res(null)};
+  fr.onload=function(){
+   var im=new Image();
+   im.onerror=function(){toast('That picture could not be used. Try a JPG or PNG.');res(null)};
+   im.onload=function(){openCrop(im,res)};
+   im.src=fr.result;
+  };
+  fr.readAsDataURL(file);
+ });
+}
+function openCrop(im,res){
+ var V=240,W=im.naturalWidth||im.width,H=im.naturalHeight||im.height;
+ if(!W||!H){toast('That picture could not be used.');res(null);return}
+ var base=Math.max(V/W,V/H),z=1,ox=(V-W*base)/2,oy=(V-H*base)/2,finished=false;
+ modal(function(box,close){
+  function finish(v){if(finished)return;finished=true;close();res(v)}
+  box.appendChild(el('div','eyebrow','Community picture'));
+  var h=el('div','disp','Crop your picture');h.style.cssText='font-size:32px;line-height:1';box.appendChild(h);
+  box.appendChild(el('div','note','Drag the picture to move it. Use the slider to zoom. The round area is always shown.'));
+  var wrap=el('div','cropwrap');
+  var cv=document.createElement('canvas');cv.width=cv.height=V;cv.className='cropcv';cv.setAttribute('aria-label','Picture preview. Drag to move.');
+  wrap.appendChild(cv);wrap.appendChild(el('div','cropmask'));box.appendChild(wrap);
+  var zf=el('div','field');var zl=el('label','','Zoom');zl.setAttribute('for','cropzoom');
+  var zr=document.createElement('input');zr.type='range';zr.id='cropzoom';zr.min='100';zr.max='300';zr.step='1';zr.value='100';
+  zf.appendChild(zl);zf.appendChild(zr);box.appendChild(zf);
+  var row=el('div','row2');
+  var no=el('button','btn btn-ghost','Cancel');no.type='button';no.style.flex='1';
+  var ok=el('button','btn','Use this picture');ok.type='button';ok.style.flex='1';
+  row.appendChild(no);row.appendChild(ok);box.appendChild(row);
+  var x=cv.getContext('2d');
+  function clamp(){var s=base*z;ox=Math.min(0,Math.max(V-W*s,ox));oy=Math.min(0,Math.max(V-H*s,oy))}
+  function draw(){clamp();var s=base*z;x.fillStyle='#111';x.fillRect(0,0,V,V);x.drawImage(im,ox,oy,W*s,H*s)}
+  function setZoom(nz){
+   nz=Math.min(3,Math.max(1,nz));var s0=base*z,cx=(V/2-ox)/s0,cy=(V/2-oy)/s0;
+   z=nz;var s1=base*z;ox=V/2-cx*s1;oy=V/2-cy*s1;zr.value=String(Math.round(z*100));draw();
+  }
+  zr.addEventListener('input',function(){setZoom(+zr.value/100)});
+  var drag=null;
+  cv.addEventListener('pointerdown',function(e){drag={x:e.clientX,y:e.clientY};try{cv.setPointerCapture(e.pointerId)}catch(_){}e.preventDefault()});
+  cv.addEventListener('pointermove',function(e){
+   if(!drag)return;var k=V/Math.max(1,cv.getBoundingClientRect().width);
+   ox+=(e.clientX-drag.x)*k;oy+=(e.clientY-drag.y)*k;drag={x:e.clientX,y:e.clientY};draw();
+  });
+  function up(){drag=null}
+  cv.addEventListener('pointerup',up);cv.addEventListener('pointercancel',up);
+  cv.addEventListener('wheel',function(e){e.preventDefault();setZoom(z*(e.deltaY<0?1.08:1/1.08))},{passive:false});
+  no.addEventListener('click',function(){finish(null)});
+  ok.addEventListener('click',function(){
+   var O=96,c=document.createElement('canvas');c.width=c.height=O;var q=c.getContext('2d'),s=base*z,k=O/V;
+   q.fillStyle='#111';q.fillRect(0,0,O,O);q.drawImage(im,ox*k,oy*k,W*s*k,H*s*k);
+   var out=c.toDataURL('image/jpeg',.8);
+   if(out.length>14000)out=c.toDataURL('image/jpeg',.6);
+   if(out.length>14000)out=c.toDataURL('image/jpeg',.45);
+   if(out.length>14000){toast('That picture is too detailed. Try a simpler one.');return}
+   finish(out);
+  });
+  draw();
+ });
+}
+
+/* ---------- a small "rename" window (used for groups inside a community) ---------- */
+function nameModal(eyebrow,title,current,onSave){
+ modal(function(box,close){
+  box.appendChild(el('div','eyebrow',eyebrow));
+  var h=el('div','disp',title);h.style.cssText='font-size:32px;line-height:1';box.appendChild(h);
+  var f=el('div','field');var lb=el('label','','Name');lb.setAttribute('for','rnname');
+  var inp=el('input');inp.type='text';inp.id='rnname';inp.maxLength=40;inp.autocomplete='off';inp.value=current;
+  f.appendChild(lb);f.appendChild(inp);box.appendChild(f);
+  var row=el('div','row2');
+  var no=el('button','btn btn-ghost','Cancel');no.type='button';no.style.flex='1';no.addEventListener('click',close);
+  var ok=el('button','btn','Save name');ok.type='button';ok.style.flex='1';
+  row.appendChild(no);row.appendChild(ok);box.appendChild(row);
+  async function go(){
+   var nm=inp.value.replace(/[<>]/g,'').replace(/\s+/g,' ').trim();
+   if(nm.length<2){toast('Give it a name with at least 2 letters.');return}
+   if(nm===current){close();return}
+   ok.disabled=true;
+   var good=await onSave(nm);
+   if(good)close();else ok.disabled=false;
+  }
+  ok.addEventListener('click',go);
+  inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();go()}});
+  setTimeout(function(){inp.focus();inp.select()},0);
+ });
+}
+
+/* ---------- bots: the Bots window and the Music Bot ----------
+   The Music Bot keeps one small record per chat (song list, which song, where it is).
+   Everybody who is listening plays the same YouTube song at the same moment.
+   The music is played on each person's own device. It is not mixed into a call. */
+var MUS={unsub:null,rid:'',st:null,player:null,ready:false,listening:false,loaded:'',errs:0,tick:null,vol:80,muted:false,
+ offset:0,clockDone:false,loading:false,cbs:[],endKey:'',lastW:0,built:false,showQ:false};
+var YTID=/^[A-Za-z0-9_-]{11}$/;
+function botRef(rid){
+ if(isChan(rid)){var p=rid.split(':');return doc(db,'communities',p[1],'channels',p[2],'bots','music')}
+ if(isDM(rid))return doc(db,'dms',rid.slice(2),'bots','music');
+ return doc(db,'groups',rid,'bots','music');
+}
+function canAddBots(){
+ if(isAdmin)return true;
+ if(isDM(room))return dmMine(room);
+ if(isOfficial(room))return false;
+ return amOwnerHere();
+}
+function syncClock(){
+ if(MUS.clockDone)return;MUS.clockDone=true;
+ var t0=Date.now();
+ try{fetch(location.pathname,{method:'HEAD',cache:'no-store'}).then(function(r){
+  var d=r.headers.get('date');if(!d)return;var t=new Date(d).getTime();if(!t)return;
+  MUS.offset=t-(t0+Date.now())/2+500;
+ }).catch(function(){})}catch(e){}
+}
+function nowSrv(){return Date.now()+MUS.offset}
+function parseYT(s){
+ s=String(s||'').trim();var m,u;
+ if(YTID.test(s))return s;
+ try{u=new URL(s)}catch(e){return ''}
+ if(u.protocol!=='https:'&&u.protocol!=='http:')return '';
+ var h=u.hostname.toLowerCase().replace(/^www\./,'').replace(/^m\./,'').replace(/^music\./,'');
+ if(h==='youtu.be'){m=u.pathname.slice(1).split('/')[0];return YTID.test(m)?m:''}
+ if(h==='youtube.com'){
+  if(u.pathname==='/watch'){m=u.searchParams.get('v')||'';return YTID.test(m)?m:''}
+  m=u.pathname.match(/^\/(shorts|embed|live)\/([A-Za-z0-9_-]{11})/);return m?m[2]:'';
+ }
+ return '';
+}
+function fmtT(sec){sec=Math.max(0,Math.floor(sec));var m=Math.floor(sec/60),s=sec%60;return m+':'+(s<10?'0':'')+s}
+function musParse(sn){
+ if(!sn||!sn.exists())return null;
+ var d=sn.data({serverTimestamps:'estimate'}),q=Array.isArray(d.queue)?d.queue.slice(0,30):[];
+ q=q.map(function(x){x=x||{};return {id:String(x.id||''),t:String(x.t||'').slice(0,100),by:String(x.by||'').slice(0,24)}});
+ var i=Math.floor(+d.i||0);if(i<0||i>=q.length)i=0;
+ return {queue:q,i:i,pos:Math.max(0,+d.pos||0),at:d.at&&d.at.toMillis?d.at.toMillis():Date.now(),paused:!!d.paused,local:!!(sn.metadata&&sn.metadata.hasPendingWrites)};
+}
+function musPos(st){
+ if(!st)return 0;if(st.paused)return st.pos;
+ return st.pos+Math.max(0,((st.local?Date.now():nowSrv())-st.at)/1000);
+}
+function musCur(){var st=MUS.st;return st&&st.queue.length?st.queue[st.i]:null}
+
+/* start or stop watching this chat's music record */
+function musOpen(){
+ musClose();
+ if(!room||!me)return;
+ MUS.rid=room;syncClock();
+ try{
+  MUS.unsub=onSnapshot(botRef(room),function(sn){
+   if(MUS.rid!==room)return;
+   var was=!!MUS.st;MUS.st=musParse(sn);
+   if(!MUS.st){musStopPlayer();MUS.listening=false}
+   if(!!MUS.st!==was||!MUS.built)musBuild();
+   paintMusic();
+   if(MUS.listening)musSync();
+  },function(){MUS.st=null;paintMusic()});
+ }catch(e){}
+}
+function musClose(){
+ if(MUS.unsub){try{MUS.unsub()}catch(e){}MUS.unsub=null}
+ musStopPlayer();MUS.listening=false;MUS.st=null;MUS.built=false;MUS.rid='';MUS.showQ=false;
+ if(MUS.tick){clearInterval(MUS.tick);MUS.tick=null}
+ var b=$('musicbar');if(b){b.hidden=true;b.innerHTML=''}
+}
+function musStopPlayer(){
+ if(MUS.player){try{MUS.player.destroy()}catch(e){}}
+ MUS.player=null;MUS.ready=false;MUS.loaded='';MUS.errs=0;
+ var bx=$('musbox');if(bx){bx.innerHTML='';var d=document.createElement('div');d.id='musplayer';bx.appendChild(d)}
+}
+
+/* the bar above the messages */
+function musBuild(){
+ var bar=$('musicbar');if(!bar)return;
+ MUS.built=true;bar.innerHTML='';
+ if(!MUS.st){bar.hidden=true;return}
+ bar.hidden=false;
+ var vid=el('div','musvid');var pbox=el('div','musbox');pbox.id='musbox';var pl=document.createElement('div');pl.id='musplayer';pbox.appendChild(pl);vid.appendChild(pbox);
+ var cover=el('div','muscover');cover.id='muscover';vid.appendChild(cover);
+ bar.appendChild(vid);
+ var body=el('div','musbody');
+ var top=el('div','mustop');
+ top.appendChild(el('span','chip','Music Bot'));
+ var st=el('span','note');st.id='musstate';top.appendChild(st);
+ body.appendChild(top);
+ var tt=el('div','mustitle');tt.id='mustitle';body.appendChild(tt);
+ var sub=el('div','note');sub.id='mussub';body.appendChild(sub);
+ var ctl=el('div','musctl');
+ function mk(id,label,cls,fn){var b=el('button',cls||'mini',label);b.type='button';b.id=id;b.addEventListener('click',fn);ctl.appendChild(b);return b}
+ mk('musliston','Listen','btn',function(){musToggleListen()});
+ mk('muspause','Pause','mini',function(){musPause()});
+ mk('musskip','Skip','mini',function(){musSkip()});
+ mk('musmute','Mute','mini',function(){MUS.muted=!MUS.muted;applyVol();paintMusic()});
+ var vr=document.createElement('input');vr.type='range';vr.min='0';vr.max='100';vr.value=String(MUS.vol);vr.id='musvol';vr.setAttribute('aria-label','Volume');
+ vr.addEventListener('input',function(){MUS.vol=+vr.value;if(MUS.vol>0)MUS.muted=false;applyVol()});
+ ctl.appendChild(vr);body.appendChild(ctl);
+ var addr=el('div','row2 musadd');addr.style.flexWrap='nowrap';
+ var inp=el('input');inp.type='text';inp.id='musin';inp.placeholder='Paste a YouTube link';inp.autocomplete='off';inp.setAttribute('aria-label','YouTube link');
+ var ad=el('button','btn','Add song');ad.type='button';
+ addr.appendChild(inp);addr.appendChild(ad);body.appendChild(addr);
+ function doAdd(){var v=inp.value;if(!v.trim())return;inp.value='';musAdd(v)}
+ ad.addEventListener('click',doAdd);inp.addEventListener('keydown',function(e){if(e.key==='Enter'){e.preventDefault();doAdd()}});
+ var more=el('div','row2');
+ var ch=el('button','mini','Add my channel videos');ch.type='button';ch.addEventListener('click',musAddChannel);
+ var qb=el('button','mini','Queue');qb.type='button';qb.id='musqbtn';qb.addEventListener('click',function(){MUS.showQ=!MUS.showQ;paintMusic()});
+ more.appendChild(ch);more.appendChild(qb);body.appendChild(more);
+ var ql=el('div','musq');ql.id='musq';ql.hidden=true;body.appendChild(ql);
+ bar.appendChild(body);
+ if(!MUS.tick)MUS.tick=setInterval(musTick,1000);
+}
+function paintMusic(){
+ var st=MUS.st,bar=$('musicbar');
+ if(!bar)return;
+ if(!st){bar.hidden=true;return}
+ if(!MUS.built||!$('mustitle')){musBuild();if(!st)return}
+ bar.hidden=false;
+ var cur=musCur();
+ $('mustitle').textContent=cur?cur.t||'YouTube video':'The queue is empty. Paste a YouTube link below to start the music.';
+ $('mussub').textContent=cur?('Added by '+(cur.by||'a member')+'. Song '+(st.i+1)+' of '+st.queue.length+'.'):'Anyone in this chat can add songs.';
+ $('musstate').textContent=cur?(st.paused?'Paused':'Playing for everyone'):'';
+ $('musliston').textContent=MUS.listening?'Stop listening':'Listen';
+ $('muspause').textContent=st.paused?'Resume':'Pause';
+ $('muspause').disabled=$('musskip').disabled=!cur;
+ $('musmute').textContent=MUS.muted?'Unmute':'Mute';
+ $('musmute').hidden=$('musvol').hidden=!MUS.listening;
+ $('muscover').hidden=MUS.listening;
+ $('muscover').textContent=cur?'Press Listen to hear it':'';
+ $('musqbtn').textContent='Queue ('+st.queue.length+')';
+ var ql=$('musq');ql.hidden=!MUS.showQ;
+ if(MUS.showQ){
+  ql.innerHTML='';
+  if(!st.queue.length)ql.appendChild(el('div','note','Nothing in the queue yet.'));
+  st.queue.forEach(function(x,n){
+   var r=el('div','musrow'+(n===st.i?' now':''));
+   var nm=el('div','mname');nm.appendChild(el('b','',(n+1)+'. '+(x.t||'YouTube video')));nm.appendChild(el('span','note',x.by?('added by '+x.by):''));
+   r.appendChild(nm);
+   if(n!==st.i){var pb=el('button','mini','Play');pb.type='button';pb.addEventListener('click',function(){musGo(n)});r.appendChild(pb)}
+   var rb=el('button','mini danger','Remove');rb.type='button';rb.addEventListener('click',function(){musRemove(n)});r.appendChild(rb);
+   ql.appendChild(r);
+  });
+ }
+}
+function musTick(){if(MUS.st&&MUS.listening&&Date.now()-(MUS.lastSync||0)>8000)musSync()}
+
+/* writing to the record. The rules allow one change per second. */
+async function musWrite(patch,quiet){
+ if(!MUS.rid||!MUS.st)return false;
+ var n=Date.now();
+ if(n-MUS.lastW<1100){if(!quiet)toast('One moment, then try again.');return false}
+ MUS.lastW=n;
+ var d={};for(var k in patch)d[k]=patch[k];d.upd=serverTimestamp();
+ try{await updateDoc(botRef(MUS.rid),d);return true}
+ catch(e){
+  if(!quiet)toast(e&&e.code==='permission-denied'?'Could not change the music. Someone may have changed it at the same moment. Try again.':'Could not change the music. Check your connection.');
+  return false;
+ }
+}
+function musGo(n,quiet){var st=MUS.st;if(!st||!st.queue.length)return;return musWrite({i:n,pos:0,at:serverTimestamp(),paused:false},quiet)}
+function musSkip(){var st=MUS.st;if(!st||!st.queue.length)return;musGo((st.i+1)%st.queue.length)}
+function musPause(){
+ var st=MUS.st;if(!st||!st.queue.length)return;
+ if(st.paused)musWrite({paused:false,at:serverTimestamp()});
+ else musWrite({paused:true,pos:Math.round(musPos(st)*10)/10,at:serverTimestamp()});
+}
+function musRemove(n){
+ var st=MUS.st;if(!st)return;
+ var q=st.queue.filter(function(x,k){return k!==n});
+ if(!q.length)return void musWrite({queue:[],i:0,pos:0,at:serverTimestamp(),paused:true});
+ var i=st.i;if(n<i)i--;
+ if(n===st.i){i=n%q.length;return void musWrite({queue:q,i:i,pos:0,at:serverTimestamp(),paused:false})}
+ musWrite({queue:q,i:i});
+}
+async function musTitle(id){
+ try{
+  var ac=typeof AbortController!=='undefined'?new AbortController():null,tm=setTimeout(function(){if(ac)ac.abort()},4000);
+  var r=await fetch('https://www.youtube.com/oembed?format=json&url='+encodeURIComponent('https://www.youtube.com/watch?v='+id),ac?{signal:ac.signal}:{});
+  clearTimeout(tm);if(!r.ok)return '';var j=await r.json();
+  return String(j&&j.title||'').replace(/[<>]/g,'').replace(/\s+/g,' ').trim().slice(0,100);
+ }catch(e){return ''}
+}
+async function musAdd(link){
+ var st=MUS.st;if(!st)return;
+ var id=parseYT(link);
+ if(!id){toast('Paste a link to one YouTube video, for example https://youtu.be/...');return}
+ if(st.queue.length>=30){toast('The queue is full (30 songs). Remove one first.');return}
+ if(st.queue.some(function(x){return x.id===id})){toast('That song is already in the queue.');return}
+ var t=await musTitle(id);
+ st=MUS.st;if(!st)return;
+ if(st.queue.length>=30||st.queue.some(function(x){return x.id===id}))return;
+ var item={id:id,t:t||'YouTube video',by:String(me.p.name||'').slice(0,24)};
+ var q=st.queue.concat([item]);
+ var ok=st.queue.length===0?await musWrite({queue:q,i:0,pos:0,at:serverTimestamp(),paused:false}):await musWrite({queue:q});
+ if(ok)toast('Added: '+item.t);
+}
+async function musAddChannel(){
+ var st=MUS.st;if(!st)return;
+ var list=[];
+ try{var r=await fetch('data/videos.json',{cache:'no-store'});var j=await r.json();list=Array.isArray(j.videos)?j.videos:[]}catch(e){}
+ st=MUS.st;if(!st)return;
+ var have={};st.queue.forEach(function(x){have[x.id]=1});
+ var add=[];
+ list.forEach(function(v){
+  var id=String(v&&v.id||'');
+  if(YTID.test(id)&&!have[id]&&add.length<10&&st.queue.length+add.length<30){have[id]=1;add.push({id:id,t:String(v.title||'YouTube video').replace(/[<>]/g,'').slice(0,100),by:'Brilliant Gaming'})}
+ });
+ if(!add.length){toast(list.length?'Those videos are already in the queue.':'Could not load the channel videos.');return}
+ var q=st.queue.concat(add);
+ var ok=st.queue.length===0?await musWrite({queue:q,i:0,pos:0,at:serverTimestamp(),paused:false}):await musWrite({queue:q});
+ if(ok)toast('Added '+add.length+' videos from the channel.');
+}
+
+/* the YouTube player on this device */
+function ytLoad(cb){
+ if(window.YT&&window.YT.Player){cb();return}
+ MUS.cbs.push(cb);
+ if(MUS.loading)return;MUS.loading=true;
+ var prev=window.onYouTubeIframeAPIReady;
+ window.onYouTubeIframeAPIReady=function(){if(prev)try{prev()}catch(e){}var a=MUS.cbs;MUS.cbs=[];a.forEach(function(f){f()})};
+ var s=document.createElement('script');s.src='https://www.youtube.com/iframe_api';
+ s.onerror=function(){MUS.loading=false;MUS.cbs=[];toast('Could not load the YouTube player. Check your connection or pause your ad blocker.')};
+ document.head.appendChild(s);
+}
+function applyVol(){
+ var p=MUS.player;if(!p||!MUS.ready)return;
+ try{p.setVolume(MUS.vol);if(MUS.muted||MUS.vol===0)p.mute();else p.unMute()}catch(e){}
+}
+function musToggleListen(){
+ if(MUS.listening){MUS.listening=false;musStopPlayer();paintMusic();return}
+ MUS.listening=true;paintMusic();
+ ytLoad(function(){
+  if(!MUS.listening||MUS.player)return;
+  var rid=MUS.rid;
+  MUS.player=new window.YT.Player('musplayer',{width:192,height:108,
+   playerVars:{playsinline:1,controls:0,rel:0,modestbranding:1,disablekb:1,iv_load_policy:3,fs:0},
+   events:{
+    onReady:function(){if(MUS.rid!==rid)return;MUS.ready=true;applyVol();musSync()},
+    onStateChange:function(e){
+     if(!e)return;
+     if(e.data===1)MUS.errs=0;
+     if(e.data===0)musEnded();
+    },
+    onError:function(){musPlayError()}
+   }});
+ });
+}
+function musEnded(){
+ var st=MUS.st;if(!st||st.paused||!st.queue.length)return;
+ var key=st.i+':'+st.at;if(MUS.endKey===key)return;MUS.endKey=key;
+ setTimeout(function(){
+  var s2=MUS.st;if(!s2||s2.i!==st.i||s2.at!==st.at||s2.paused)return;
+  musGo((st.i+1)%s2.queue.length,true);
+ },Math.random()*800);
+}
+function musPlayError(){
+ var st=MUS.st;if(!st)return;
+ MUS.errs++;
+ if(MUS.errs>st.queue.length){toast('None of these songs can be played here. Try other links.');MUS.listening=false;musStopPlayer();paintMusic();return}
+ toast('That song cannot be played here. Skipping it.');
+ var at=st.at,i=st.i;
+ setTimeout(function(){var s2=MUS.st;if(s2&&s2.at===at&&s2.i===i&&!s2.paused)musGo((i+1)%s2.queue.length,true)},600+Math.random()*900);
+}
+/* bring this device to the same song and second as everybody else */
+function musSync(){
+ var st=MUS.st,p=MUS.player;MUS.lastSync=Date.now();
+ if(!st||!p||!MUS.ready||!MUS.listening)return;
+ var cur=musCur();if(!cur||!YTID.test(cur.id))return;
+ var want=musPos(st);
+ try{
+  if(MUS.loaded!==cur.id){
+   MUS.loaded=cur.id;
+   if(st.paused)p.cueVideoById({videoId:cur.id,startSeconds:want});
+   else p.loadVideoById({videoId:cur.id,startSeconds:want});
+   applyVol();return;
+  }
+  var have=+p.getCurrentTime()||0,ps=p.getPlayerState?p.getPlayerState():-1;
+  if(st.paused){
+   if(ps===1)p.pauseVideo();
+   if(Math.abs(have-want)>1)p.seekTo(want,true);
+  }else{
+   if(Math.abs(have-want)>3||ps===0)p.seekTo(want,true);
+   if(ps!==1&&ps!==3)p.playVideo();
+  }
+ }catch(e){}
+}
+
+/* the Bots window */
+function openBots(){
+ modal(function(box,close){
+  box.appendChild(el('div','eyebrow','Bots'));
+  var h=el('div','disp','Bots in this chat');h.style.cssText='font-size:34px;line-height:1';box.appendChild(h);
+  box.appendChild(el('div','note','Bots help the chat. Type a command in the message box to talk to one.'));
+  function item(name,letter,desc,cmds,right){
+   var r=el('div','botrow');var av=el('span','av');paintAvatar(av,{name:letter,avatar:'av:1'},40);r.appendChild(av);
+   var b=el('div','botmain');b.appendChild(el('b','',name));b.appendChild(el('div','note',desc));
+   if(cmds)b.appendChild(el('div','botcmd',cmds));
+   r.appendChild(b);if(right)r.appendChild(right);box.appendChild(r);return r;
+  }
+  function tag(t,cls){return el('span','chip'+(cls?' '+cls:''),t)}
+  box.appendChild(el('div','eyebrow','Always on'));
+  item('Help Bot','H','Shows new members how to chat, make groups, call, share a screen and use the store.','!help   !tour   !points',tag('On'));
+  item('Rules Bot','R','Shows the rules and terms any time.','!rules',tag('On'));
+  item('Security Bot','S','Mutes anyone who floods the chat. Repeat offenders are muted for longer.','',tag('On'));
+  box.appendChild(el('div','eyebrow','Music'));
+  var right=el('div','botact');
+  var mr=item('Music Bot','M','Plays YouTube songs one after another for everyone who presses Listen. Anyone in the chat can add songs, pause and skip.','!play link   !skip   !pause   !resume   !queue',right);
+  var info=el('div','note','');info.style.marginTop='4px';
+  function paintRight(){
+   right.innerHTML='';
+   if(MUS.st){
+    right.appendChild(tag('Added','yes'));
+    if(canAddBots()){var rm=el('button','mini danger','Remove');rm.type='button';
+     twoStep(rm,'Remove','Sure? Remove',async function(){try{await deleteDoc(botRef(room));toast('Music Bot removed.');close()}catch(e){toast('Could not remove the Music Bot.')}});
+     right.appendChild(rm)}
+   }else if(canAddBots()){
+    var ad=el('button','btn','Add');ad.type='button';
+    ad.addEventListener('click',async function(){
+     ad.disabled=true;
+     try{await setDoc(botRef(room),{queue:[],i:0,pos:0,at:serverTimestamp(),paused:false,upd:serverTimestamp()});toast('Music Bot added. Paste a YouTube link in the bar above the messages.');close()}
+     catch(e){ad.disabled=false;toast(e&&e.code==='permission-denied'?'Could not add the Music Bot. The new chat rules may not be published yet.':'Could not add the Music Bot. Check your connection.')}
+    });
+    right.appendChild(ad);
+   }else right.appendChild(tag('Not added'));
+  }
+  paintRight();
+  if(!MUS.st&&!canAddBots())box.appendChild(el('div','note',isOfficial(room)?'The public rooms have no music. Add the Music Bot in a private group, a community group or a friend chat.':'Only the owner of this group can add the Music Bot. Once it is added, everyone in the group can use it.'));
+  box.appendChild(el('div','eyebrow','Coming soon'));
+  [['Welcome Bot','W','Greets new members.'],['Squad Finder','F','!lfg PUBG 4 posts a looking-for-squad card.'],['Dice and Coin','D','Roll dice and flip a coin.'],
+   ['Arcade Bot','A','Tic-tac-toe, rock paper scissors and connect four while you are in a call.'],['Party Bot','P','Trivia, word scramble, typing race and more.'],['Giveaway Bot','G','Owner only. Picks a random winner.']]
+   .forEach(function(b){item(b[0],b[1],b[2],'',tag('Soon','soon'))});
+  var row=el('div','row2');var cl=el('button','btn btn-ghost','Close');cl.type='button';cl.style.flex='1';cl.addEventListener('click',close);row.appendChild(cl);box.appendChild(row);
+ });
+}
+/* chat commands for the Music Bot */
+function musCommand(c,t){
+ if(!MUS.st){botSay('Music Bot','M','The Music Bot is not added to this chat. '+(canAddBots()?'Tap Bots, then Add next to Music Bot.':'Ask the owner of this group to add it from the Bots button.'));return}
+ if(c==='!play'){var arg=t.replace(/^\S+\s*/,'');if(!arg){botSay('Music Bot','M','Type !play and then a YouTube link.');return}musAdd(arg);botSay('Music Bot','M','Adding your song...');return}
+ if(c==='!skip'){musSkip();botSay('Music Bot','M','Skipping to the next song.');return}
+ if(c==='!pause'){if(!MUS.st.paused)musPause();botSay('Music Bot','M','Paused for everyone.');return}
+ if(c==='!resume'){if(MUS.st.paused)musPause();botSay('Music Bot','M','Playing for everyone.');return}
+ if(c==='!queue'){var st=MUS.st;botSay('Music Bot','M',st.queue.length?st.queue.map(function(x,n){return (n===st.i?'Now: ':(n+1)+'. ')+(x.t||'YouTube video')}):['The queue is empty.']);return}
+}
+
 function watchChannels(cid){
  if(!isAdmin)watchCommInfo(cid);
  if(unsubCH[cid])return;
  unsubCH[cid]=onSnapshot(query(collection(db,'communities',cid,'channels')),function(sn){
   var o={};sn.docs.forEach(function(d){o[d.id]={n:+d.id,name:String(d.data().name||'Group')}});
   CHANS[cid]=o;buildCommList();
+  if(isChan(room)&&room.split(':')[1]===cid&&o[room.split(':')[2]])$('rname').textContent='# '+o[room.split(':')[2]].name;
   if(pendingOpen===cid){var f=sortedChans(cid)[0];pendingOpen=null;if(f)openRoom('c:'+cid+':'+f.n)}
   if(isChan(room)&&room.split(':')[1]===cid&&!o[room.split(':')[2]]){toast('That group was deleted.');openRoom('general')}
  },function(){delete unsubCH[cid]});
@@ -853,8 +1332,7 @@ function communityInfo(cid,justMade){
    up.addEventListener('click',function(){fi.click()});
    fi.addEventListener('change',async function(){
     var f=fi.files&&fi.files[0];fi.value='';if(!f)return;
-    var url='';
-    try{url=await iconFromFile(f)}catch(e){toast('That picture could not be used. Try a JPG or PNG.');return}
+    var url=await cropPicture(f);if(!url)return;
     try{await updateDoc(doc(db,'communities',cid),{icon:url});CINFO[cid]={icon:url};iconInto(pv,cid);buildCommList();toast('Picture saved.')}
     catch(e){toast(e&&e.code==='permission-denied'?'Could not save the picture. The new chat rules may not be published yet.':'Could not save the picture. Check your connection.')}
    });
@@ -915,6 +1393,14 @@ function communityInfo(cid,justMade){
      var row=el('div','mrow');var nm=el('div','mname');nm.appendChild(el('b','','# '+r.name));row.appendChild(nm);
      var op=el('button','mini','Open');op.type='button';op.addEventListener('click',function(){close();openRoom('c:'+cid+':'+r.n)});row.appendChild(op);
      if(manage){var dl=el('button','mini danger','Delete');dl.type='button';
+      var rn=el('button','mini','Rename');rn.type='button';
+      rn.addEventListener('click',function(){
+       nameModal('Group in '+cname(cid),'Rename the group',r.name,async function(nm){
+        try{await updateDoc(doc(db,'communities',cid,'channels',String(r.n)),{name:nm});
+         if(CHANS[cid]&&CHANS[cid][r.n])CHANS[cid][r.n].name=nm;buildCommList();loadChans();toast('Name saved.');return true}
+        catch(e){toast(e&&e.code==='permission-denied'?'Could not rename. The new chat rules may not be published yet.':'Could not rename. Check your connection.');return false}
+       });
+      });row.appendChild(rn);
       twoStep(dl,'Delete','Sure? Delete',async function(){
        try{await purge(['communities',cid,'channels',String(r.n),'messages']);await deleteDoc(doc(db,'communities',cid,'channels',String(r.n)));
         if(CHANS[cid])delete CHANS[cid][r.n];buildCommList();toast('Group deleted.');loadChans()}
@@ -1056,6 +1542,8 @@ function command(t){
  else if(c==='!points'){botSay('Help Bot','H',me.w?['You have '+me.w.points+' points.','Chat points today: '+chatToday(me.w)+' of '+CHAT_MAX+'. Each message in #general, #squad-finder or #clips gives '+CHAT_PTS+' points.','Press Check in on the home page once a day for 10 more. Spend points in the Store.']:'Your points are not available right now. The latest database rules may not be published yet.')}
  else if(c==='!tour'){if(window.BGTour){window.BGTour.start();return}botSay('Help Bot','H','The tour is not available on this page.')}
  else if(c==='!spamtest'&&isAdmin){spamTest();return}
+ else if(c==='!bots'||c==='!music'){openBots();return}
+ else if(c==='!play'||c==='!skip'||c==='!pause'||c==='!resume'||c==='!queue'){musCommand(c,t)}
  else botSay('Squad Bot','S','That bot or command is not ready yet. Type !help to see what works now.');
  pinned=true;render();
 }
@@ -1563,7 +2051,7 @@ else{
  initCalls({openRoom:function(id){openRoom(id)}});
  wireHeader(async function(u,p){
   if(unsub){unsub();unsub=null}
-  if(!u||!p){callUser(null,null,false);me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};stopOwnerFeeds();stopCommunities();stopFriends();stopWatchers();stopCallWatchers();UNREAD={};countedAt={};show('gate');return}
+  if(!u||!p){callUser(null,null,false);me=null;started=false;if(unsubG){unsubG();unsubG=null}GROUPS={};Object.keys(GWATCH).forEach(function(k){try{GWATCH[k]()}catch(e){}});GWATCH={};GN={};musClose();stopOwnerFeeds();stopCommunities();stopFriends();stopWatchers();stopCallWatchers();UNREAD={};countedAt={};show('gate');return}
   me={u:u,p:p};
   try{var bn=await getDoc(doc(db,'bans',u.uid));if(bn.exists()){show('blocked');return}}catch(e){}
   try{var ad=await getDoc(doc(db,'admins',u.uid));isAdmin=ad.exists()}catch(e){isAdmin=false}
@@ -1579,6 +2067,7 @@ else{
   if(!$('roomlist').children.length){buildRooms();wireComposer();
    $('msgs').addEventListener('scroll',function(){var m=$('msgs');pinned=m.scrollHeight-m.scrollTop-m.clientHeight<80});
    $('newgroup').addEventListener('click',newGroup);
+   $('botsbtn').addEventListener('click',openBots);
    $('ginfo').addEventListener('click',function(){if(isDM(room)){friendInfo(room)}else if(isChan(room)){communityInfo(room.split(':')[1],false)}else groupInfo(false)});
    $('newcomm').addEventListener('click',newCommunity);
    $('addfriend').addEventListener('click',addFriendModal);

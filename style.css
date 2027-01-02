@@ -412,8 +412,8 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
 @keyframes livepulse{50%{opacity:.45}}
 .panbody{display:flex;flex-direction:column;gap:12px;min-height:0}
 .phead{display:flex;align-items:center;gap:10px;padding-bottom:10px;border-bottom:1px solid rgba(255,255,255,.12)}
-.ptitle{flex:1;min-width:0;font-size:22px;line-height:1.05;overflow-wrap:break-word;word-break:normal}
-.phead{gap:8px}
+.ptitle{flex:1 1 118px;min-width:118px;font-size:21px;line-height:1.05;overflow-wrap:normal;word-break:normal;hyphens:none}
+.phead{gap:8px;flex-wrap:wrap}
 .phead .cico{width:36px;height:36px;border-radius:10px;font-size:16px}
 .phead #pcinfo{flex:none;min-height:30px;padding:0 8px;font-size:12px}
 .cico{flex:none;width:40px;height:40px;border-radius:12px;overflow:hidden;display:flex;align-items:center;justify-content:center;color:#fff;font:400 18px/1 'Squada One',Impact,sans-serif;background:#2a2a32}
@@ -450,3 +450,46 @@ footer .wrap{display:flex;justify-content:space-between;gap:16px;flex-wrap:wrap}
  .calltoasts{top:calc(70px + env(safe-area-inset-top,0px));right:12px}
 }
 @media (prefers-reduced-motion:reduce){.rlive,.livetag{animation:none}}
+
+/* ---- stage 6c: crop window, bots window, music bar ---- */
+.cropwrap{position:relative;width:240px;max-width:100%;aspect-ratio:1;margin:4px auto 2px;border-radius:14px;overflow:hidden;background:#111;border:1px solid rgba(255,255,255,.18)}
+.cropcv{display:block;width:100%;height:100%;cursor:grab;touch-action:none}
+.cropcv:active{cursor:grabbing}
+.cropmask{position:absolute;inset:0;pointer-events:none;border-radius:50%;box-shadow:0 0 0 999px rgba(0,0,0,.6);border:2px solid rgba(255,255,255,.85)}
+#cropzoom{width:100%;accent-color:var(--red)}
+.botrow{display:flex;align-items:center;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.1)}
+.botmain{flex:1;min-width:0}
+.botmain b{font-size:15px}
+.botcmd{margin-top:3px;font:500 12px/1.3 'Fira Sans',system-ui,sans-serif;color:var(--yellow);overflow-wrap:anywhere}
+.botact{display:flex;align-items:center;gap:8px;flex:none}
+.chip.yes{border-color:rgba(255,255,255,.4)}
+.chip.soon{opacity:.65}
+.musicbar{display:flex;gap:14px;align-items:flex-start;padding:12px 16px;margin:0 0 2px;border-bottom:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.28)}
+.musicbar[hidden]{display:none}
+.musvid{position:relative;flex:none;width:192px;height:108px;border-radius:10px;overflow:hidden;background:#0c0c10;border:1px solid rgba(255,255,255,.14)}
+.musbox{width:100%;height:100%}
+.musvid iframe,.musvid #musplayer{width:100%;height:100%;display:block;border:0}
+.muscover{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px;font-size:13px;color:#d9d9df;background:rgba(10,10,14,.82)}
+.muscover[hidden]{display:none}
+.musbody{flex:1;min-width:0;display:flex;flex-direction:column;gap:6px}
+.mustop{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.mustitle{font:600 16px/1.25 'Fira Sans',system-ui,sans-serif;overflow-wrap:anywhere}
+.musctl{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.musctl #musvol{width:90px;accent-color:var(--red)}
+.musadd input{flex:1;min-width:0}
+.musq{display:flex;flex-direction:column;gap:2px;max-height:190px;overflow:auto;padding-top:4px}
+.musrow{display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px}
+.musrow.now{background:rgba(255,255,255,.07);outline:1px solid rgba(255,214,0,.45)}
+.musrow .mname{flex:1;min-width:0}
+.musrow .mname b{font-size:13px;font-weight:600;overflow-wrap:anywhere}
+.rhead .row2{flex-wrap:wrap;justify-content:flex-end}
+@media (max-width:860px){
+ .musicbar{flex-direction:column;padding:10px 12px}
+ .musvid{width:176px;height:99px}
+ .rhead{flex-direction:column;align-items:stretch;gap:8px}
+ .rhead .row2{justify-content:flex-start;gap:8px;width:100%}
+ .rhead .row2 .btn{min-height:40px;padding:0 14px;font-size:12px;letter-spacing:.1em}
+ .botrow{align-items:flex-start}
+}
+.musadd input[type=text]{flex:1;min-width:0;border:1px solid rgba(255,255,255,.18);background:rgba(0,0,0,.4);color:#fff;min-height:46px;padding:0 14px;font:16px 'Fira Sans',sans-serif}
+.musrow .mname{display:flex;flex-direction:column;gap:1px}
